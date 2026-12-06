@@ -1,0 +1,41 @@
+{
+  "schema_version": "nanopub-relations/v1",
+  "namespace": "https://w3id.org/nanopub-evidence-kit/relation/",
+  "standard_uris": {
+    "is_a": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+    "broader_than": "http://www.w3.org/2004/02/skos/core#broader",
+    "narrower_than": "http://www.w3.org/2004/02/skos/core#narrower",
+    "supports": "http://purl.org/spar/cito/supports",
+    "refutes": "http://purl.org/spar/cito/refutes",
+    "cites": "http://purl.org/spar/cito/cites"
+  },
+  "relations": {
+    "achieves": {"label_zh": "达到", "cues": ["achieve", "attain", "reach", "达到"], "requirements": ["metric_or_outcome"]},
+    "is_associated_with": {"label_zh": "关联", "cues": ["associate", "linked", "关联"], "requirements": ["association_scope"]},
+    "broader_than": {"label_zh": "上位", "cues": ["broader", "上位"]},
+    "causes": {"label_zh": "导致", "cues": ["cause", "lead to", "result in", "导致"], "requirements": ["causal_design_or_strength"]},
+    "cites": {"label_zh": "引用", "cues": ["cite", "引用"]},
+    "compares_with": {"label_zh": "比较", "cues": ["compare", "比较"]},
+    "contains": {"label_zh": "包含", "cues": ["contain", "include", " comprise ", "包含"]},
+    "correlates_with": {"label_zh": "相关", "cues": ["correlate", "correlation", "相关"], "requirements": ["coefficient_or_correlation_scope"]},
+    "depends_on": {"label_zh": "依赖", "cues": ["depend on", "依赖"]},
+    "enables": {"label_zh": "使能够", "cues": ["enable", "allow", "使能够"]},
+    "evaluates": {"label_zh": "评估", "cues": ["evaluate", "benchmark", "评估"]},
+    "has_property": {"label_zh": "具有属性", "cues": ["property", "feature", "具有"]},
+    "improves": {"label_zh": "改善", "cues": ["improve", "improvement", "enhance", "改善"], "requirements": ["comparison_dimension"]},
+    "increases": {"label_zh": "增加", "cues": ["increase", "increased", "higher", "raise", "增加", "升高"], "requirements": ["direction_consistent"]},
+    "is_a": {"label_zh": "属于", "cues": ["is a", "are a", "type of", "属于"]},
+    "measured_as": {"label_zh": "测量为", "cues": ["measured", "value", "equal", "测量为"]},
+    "narrower_than": {"label_zh": "下位", "cues": ["narrower", "下位"]},
+    "no_effect_on": {"label_zh": "无显著影响", "cues": ["no effect", "no significant effect", "did not affect", "无显著影响"], "requirements": ["statistical_scope"]},
+    "outperforms": {"label_zh": "优于", "cues": ["outperform", "better than", "superior", "优于"], "requirements": ["metric_and_comparator"]},
+    "predicts": {"label_zh": "预测", "cues": ["predict", "prediction", "预测"]},
+    "proposes": {"label_zh": "提出", "cues": ["propose", "introduce", "present", "提出"]},
+    "reduces": {"label_zh": "降低", "cues": ["reduce", "reduced", "decrease", "lower", "降低", "减少"], "requirements": ["direction_consistent"]},
+    "refutes": {"label_zh": "反驳", "cues": ["refute", "contradict", "反驳"]},
+    "reports": {"label_zh": "报告", "cues": ["report", "find", "observe", "报告"]},
+    "requires": {"label_zh": "需要", "cues": ["require", "need", "需要"]},
+    "supports": {"label_zh": "支持", "cues": ["support", "支持"]},
+    "uses": {"label_zh": "使用", "cues": ["use", "using", "uses", "使用"]}
+  }
+}
