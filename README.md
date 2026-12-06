@@ -72,7 +72,7 @@ python scripts/self_test.py \
 
 ## 说明性样例与基准
 
-`examples/sample_assertions.json` 恰含本开发期公开论文的 20 条最终审查断言，`sample_assertions.trig` 含相应 20 组四图 Nanopublication；页缺文本、定位失效问题时应在 PDF 原件中复核，不应把样例当作可迁移的新 question 答案。
+`examples/sample_assertions.json` 恰含本开发期公开论文的 20 条最终审查断言，`sample_assertions_trig.txt` 以 ARM 支持的 `.txt` 资源扩展名保存相应 20 组四图 TriG，格式及内容未改变；运行生成的 `.trig` 文件按工作目录单独输出，不作为 Skill 资源上传；页缺文本、定位失效问题时应在 PDF 原件中复核，不应把样例当作可迁移的新 question 答案。
 
 开发对照的机械字段结构与受控关系约束明显改善。首轮 Skill 最小引文率低于 Baseline（86.79%→78.63%），原因是补足必要指代和跨块证据；该负向结果永久保留。独立第二遍 Baseline/Skill 分别产生 77/96 条断言，Skill 的机械指标为 100%，断言产出和最小率存在运行间差异，不回改首轮记录。
 
