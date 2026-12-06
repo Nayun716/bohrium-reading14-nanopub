@@ -74,7 +74,11 @@ python scripts/self_test.py \
 
 `examples/sample_assertions.json` 恰含本开发期公开论文的 20 条最终审查断言，`sample_assertions.trig` 含相应 20 组四图 Nanopublication；页缺文本、定位失效问题时应在 PDF 原件中复核，不应把样例当作可迁移的新 question 答案。
 
-开发对照的机械字段结构与受控关系约束明显改善，但 Skill 最小引文率低于 Baseline（86.79%→78.63%），原因是补足必要指代和跨块证据。最终定向 20 条独立 Agent 语义复核全部通过，前身为 14/20；该值不是随机样本外部准确率、全量人工QA或平台成绩。最终开发迭代合计 82 请求、1002.543 秒，未证明同预算效果或效率优势。详见 `docs/benchmark.md`、`docs/manual_audit.md` 和 `docs/limitations.md`。
+开发对照的机械字段结构与受控关系约束明显改善。首轮 Skill 最小引文率低于 Baseline（86.79%→78.63%），原因是补足必要指代和跨块证据；该负向结果永久保留。独立第二遍 Baseline/Skill 分别产生 77/96 条断言，Skill 的机械指标为 100%，断言产出和最小率存在运行间差异，不回改首轮记录。
+
+语义审查分为首轮定向修复后的 20 条复核，以及第二遍按公开种子随机抽取的两个 20 条随机审查样本；后者 Baseline/Skill 分别为 19/20 与 20/20。这些数字只描述公开开发样本，不是人类双盲标注、全量人工 QA、总体准确率或平台成绩。
+
+82 请求/1002.543 秒为首轮三个公开案例的初始生成、证据专项复核和定向修订三个阶段合计；初始三案例整轮为 41 请求/536.195 秒。第二遍为 Baseline 24 请求/238.199 秒，Skill 58 请求/424.045 秒，审查开销另计。资源不完全相等，未证明同预算效果或效率优势。详见 `docs/benchmark.md`、`docs/manual_audit.md`、`docs/limitations.md` 和 `benchmark/metrics_repetition2.json`。
 
 ## 许可证与公开来源
 
