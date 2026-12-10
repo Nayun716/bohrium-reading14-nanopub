@@ -1,31 +1,85 @@
-# Reading 14 · Evidence-bound Nanopublication
+# SUBMISSION
 
 ## 好任务
 
-科研 PDF 中同一个段落常同时承载方法、数值结果、比较对象和适用条件。任务要求输出仍可独立判断的科学断言，并把断言连接到原文引文、PDF 页码/块、表格单元格和论文版本；同时还必须完成案例指定的问答、翻译或解析字段。该问题直接检验细粒度拆解、证据对齐、来源追踪和机器可读交付，而不是通用摘要能力。
+科研阅读的实际交付往往同时包含两类要求：一是回答本例问题、翻译指定内容或填写特定结构；二是把关键结论整理为可复核、可机器读取的知识单元。只生成一组通用三元组，可能遗漏原合同字段；只给出一段答案，又难以逐条检查主体、关系、限定条件和原文位置。
 
-本作品选择一个明确问题：**证据绑定的原子断言生成与原案例合同保持**。它不试图用重型全自动管线覆盖所有科研知识管理任务。
+本作品聚焦这一衔接问题：从真实科研 PDF 建立页、块、表格和来源索引，先完成 `output_contract` 要求的答案与译文，并始终从任务范围生成关键原子断言。每条断言绑定最小充分原文及可解析位置，明确直接证据、间接推论、多源支撑、冲突和未支撑状态。该流程面向科研阅读中的实际复核成本，而不是用预写答案替代当前材料。
 
 ## 好作品
 
-- `SKILL.md` 要求所有案例检查并形成关键科学断言，不再把纯问答/翻译设成默认“不需要 Nanopublication”；直接答案、译文和嵌套字段先完成并持续保留。
-- `environment/resources.yaml` 枚举实际使用的脚本、词表、规则、字段文档、示例和测试报告。运行时不依赖克隆 GitHub 或本机私人路径。
-- `environment/scripts/finalize_nanopubs.py` 仅负责确定性工作：当前证据索引回映射、页码/bbox/表格核验、来源和条件敏感 ID、硬字段检查、原合同保持及 JSON/TriG 导出。语义拆解与科学判断由 Agent 依据真实材料完成。
-- 四图 TriG、证据映射、可读清单和核验报告使用同一最终 JSON 状态；未支撑、冲突或锚点失败的记录留在 JSON 并暂缓 TriG，不靠删记录获得通过。
-- `environment/docs/field-dictionary.md`、两份审阅规则、受控关系词表和明确标注的合成示例支持复用；`self_test.py` 可重复执行维护回归。
+### 输入与处理流程
+
+输入为 `case.json`、`task.md` 和实际 PDF；原始 `output_contract` 优先于通用字段示例。处理分为五步：
+
+1. `pdf_evidence.py` 提取页面、阅读顺序块、bbox、表格矩阵、OCR 来源和文件哈希，并尽早保存诚实的结果封套。
+2. `prepare` 生成通用候选及覆盖阅读顺序块的直接任务证据；模型用实际 task 引文声明页码和必填候选。本挑战的 `nanopublication_required` 固定为 `true`，问答和翻译不豁免关键断言。
+3. `task-complete` 先保存答案、指定翻译和异形字段。引文回映射到当前源块；嵌套路径、翻译单元、负向检索范围和未决项均进入持久化记录。
+4. 所有案例均处理 Nanopublication 语义批次；模型只负责当前批次的语义拆解、受控关系映射和证据选择。响应必须携带当前 `run_id`，不能复用其他案例或重复的结果。
+5. `merge` 与 `verify` 确定性完成来源/条件敏感 ID、去重、跨论文与单元格检查、质量审计、任务证据复核及 TriG 导出。不合格断言保留在 JSON 并列入暂缓导出清单，不通过删除记录掩盖失败。
+
+最小调用形式如下；完整任务范围与直接字段模板见 `SKILL.md`：
+
+```bash
+python environment/scripts/pdf_evidence.py \
+  --case /input/case.json --task /input/task.md --input-root /input \
+  --output /app/output --work /app/work --budget-seconds 120
+python environment/scripts/nanopub_pipeline.py prepare \
+  --case /input/case.json --task /input/task.md --extracted-dir /app/output \
+  --output /app/output --work /app/work
+# 按 SKILL.md 写 task_scope.json 后制定计划，再写 task_completion.json。
+python environment/scripts/nanopub_pipeline.py plan \
+  --case /input/case.json --task /input/task.md --output /app/output --work /app/work \
+  --max-batches 32 --budget-seconds 360
+python environment/scripts/nanopub_pipeline.py task-complete \
+  --case /input/case.json --task /input/task.md --output /app/output --work /app/work
+# 所有案例生成当前运行的 responses/，随后 merge、再次 task-complete、verify。
+```
+
+### 输出与复用资源
+
+主要输出包括：
+
+- `result.json`：全部原合同字段、`case_id`、状态、来源、不确定性、变更记录和运行指标；
+- `task_completion.json`：直接字段绑定、翻译单元、负向检索范围与未决项；
+- `nanopubs.json`、`nanopubs.trig`：原子断言、证据链及确定性四图序列化；
+- `evidence_map.json`、`sources.json`、`quality_report.json`、`verification.json`、`manual_review.md`：复核与人工接管材料。
+
+仓库提供字段字典、受控关系词表、粒度/证据规则、20 条公开论文开发样例、基准记录和 22 项合成回归。核心合并与 TriG 导出只使用 Python 标准库；PDF 层使用可用的 PyMuPDF 或 Poppler，扫描页需要 OCR 或人工接管。
+
+适用于科研 PDF 的断言拆解、证据绑定、问答和指定/全文翻译。本挑战中的纯回答或翻译任务也生成任务范围内的关键断言；与科研 PDF 证据任务无关的一般翻译和自由润色不属于触发范围。图中未读取数值、未知元数据和不可读扫描页不得猜填。当前 TriG 未进行 trusty URI 签名或网络注册，机械质量标记也不等于语义准确率。
 
 ## 好效果
 
-### 已有开发对照
+### 公开论文开发对照
 
-先前完整管线在 10 组公开真实论文开发对照中，无 Skill baseline 为 full 7/partial 3，Skill 为 full 10；这些数字属于先前公开开发流程，不是本精简版固定案例成绩。先前增益设计未显示一致的效率优势：近 1000 tokens 组模型请求均值由 1 次变为 2 次，两次重复结果不同；近 1800 tokens 组均为 4 次。引文极小片段比例反而由 baseline 的 1/5 增至 Skill 的 2/5，因此不能宣称证据最小化已改善。
+既有对照使用三篇公开论文、每篇九段共享候选，不包含平台固定案例。首轮机械结果如下，详细口径见 `environment/docs/benchmark.md`：
 
-基于这些不利结果，本版移除了状态机式批处理和以启发式门控代替语义审阅的方向，把脚本收敛到证据绑定与确定性导出。完整包结构同时补齐先前入口包遗漏的 `SUBMISSION.md` 和实际运行资源清单。
+| 指标 | Baseline | Skill |
+|---|---:|---:|
+| 断言数 | 53 | 117 |
+| 原子率 | 79.25% | 100% |
+| 实体/数字证据覆盖率 | 81.13% | 100% |
+| 最小引文率 | 86.79% | **78.63%** |
+| 锚点可解析率 | 100% | 100% |
+| 字段结构完备率 | 0% | 100% |
+| 受控关系率 | 0% | 100% |
+| 输出合同完整通过论文数 | 0/3 | 3/3 |
 
-### 当前可复核结果
+最小引文率下降是保留的不利结果：补足指代和跨块证据会增加引文长度，不能通过删除必要上下文优化指标。第二遍独立重复产生 Baseline/Skill 77/96 条断言；两个按固定公开种子抽取的 20 条 Agent 语义审查样本分别为 19/20 与 20/20 三项全通过。该审查不是人类双盲标注或总体准确率估计。
 
-`environment/benchmark/self_test_results.json` 记录 Python 3.12.10 下 7 项真实 CLI 合成回归：正常合同保持与四图 TriG、引文不匹配、间接证据缺链、非法表格单元格、缺失直接答案、空直接答案、零断言。7 项均通过。
+首轮 Skill 生成使用 41 请求、536.195 秒，Baseline 为 17 请求、312.426 秒，因此未证明更快或更省请求。各条件只有两个独立重复，不能据此作显著性或稳定性区间声明。
 
-独立上下文打包资源试用另见 `environment/benchmark/fresh_context_trial.md`：正常合成 CLI 退出 0，直接回答和嵌套译文不变，四图 TriG 完整；篡改引文后退出 1，断言保留在 JSON 并暂缓 TriG，状态为 `partial`；无来源普通润色不触发。
+### 版本对照与本版边界
 
-这些测试与试用只证明确定性检查、字段保持、序列化和打包资源可用性；**不构成固定案例准确率、正式 Harness 成功率、宿主自动发现或本版平台得分证明**。本版效果须由实际安装运行结果验证。
+历史有效结果为 71、67、64 和 70.3333 分。71 与 67 使用同一 Skill 字节但 trace 不同，说明单次结果不能分离流程与重复波动；64 版允许纯问答/翻译跳过断言且入口未安装引用脚本；70.3333 版验证了自包含清单和轻量导出器可以正常运行，但没有恢复完整 PDF/直接合同管线。本版只组合已有机制：完整安装合同管线、所有案例保留关键断言、补齐 `environment/resources.yaml` 和必需说明。该设计依据不是本版已经提分；本版固定案例效果仍待实际平台运行。
+
+### 当前版本的回归证据
+
+2026-12-10 最终合成回归 22/22 通过。新增正常链路验证了 PDF→直接答案→一条合成断言→TriG→verify 的完整过程；最终 `task-complete`、`verify` 和合同结构 CLI 均返回 0。篡改证据页码、跨运行响应、错误单元格、未完成翻译和无检索范围的“未报告”均按预期被拦截；字段级无法判断、缺推论链的间接断言、被改写的断言 ID 及最终无法判断状态也不会被报告为完整成功。
+
+开发中还修复了正文被误列为作者后候选归零、计划路径漏传运行标识、空必填页范围误拒绝等问题。迁移到 `environment/` 后，同一 22 项回归再次全部通过。
+
+独立上下文试用记录见 `environment/benchmark/fresh_context_trial.md`：在只要求回答、翻译和断言字段的合成合同中，代理使用实际打包脚本完成 PDF→直接字段→一条当前运行断言→四图 TriG→最终验证；`verification.valid=true`，独立合同 CLI 通过，直接答案与译文均有真实块证据。
+
+上述结果只说明合成夹具上的机械行为和打包资源可用性，不是正式案例语义表现、宿主自动发现或平台提分证据。固定三案例、三重复及与基础 Agent 的最终效果以平台实际运行和评分记录为准。

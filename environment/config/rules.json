@@ -1,0 +1,39 @@
+{
+  "negation_qualifiers": [
+    {"id": "not", "pattern": "\\bnot\\b", "target_clues": ["不", "未", "无", "非"]},
+    {"id": "no", "pattern": "\\bno\\b", "target_clues": ["不", "无", "没有", "未"]},
+    {"id": "never", "pattern": "\\bnever\\b", "target_clues": ["从不", "绝不", "从未"]},
+    {"id": "without", "pattern": "\\bwithout\\b", "target_clues": ["无需", "没有", "不依赖", "不使用", "脱离", "不考虑", "不论", "无论"]},
+    {"id": "absent", "pattern": "\\babsent\\b", "target_clues": ["缺失", "不存在", "没有"]},
+    {"id": "only", "pattern": "\\bonly\\b", "target_clues": ["仅", "只", "唯一"]},
+    {"id": "solely", "pattern": "\\bsolely\\b", "target_clues": ["完全", "仅", "只"]},
+    {"id": "merely", "pattern": "\\bmerely\\b", "target_clues": ["仅仅", "只是", "不过"]},
+    {"id": "at_least", "pattern": "\\bat least\\b", "target_clues": ["至少"]},
+    {"id": "at_most", "pattern": "\\bat most\\b", "target_clues": ["至多", "最多", "不超过"]},
+    {"id": "approximately", "pattern": "\\b(?:approximately|about|around|nearly)\\b", "target_clues": ["约", "大约", "近", "近似"]},
+    {"id": "significant", "pattern": "\\bsignificant(?:ly)?\\b", "target_clues": ["显著", "明显", "大幅"]},
+    {"id": "insignificant", "pattern": "\\binsignificant(?:ly)?\\b", "target_clues": ["不显著", "不明显", "微不足道"]},
+    {"id": "may", "pattern": "\\bmay\\b", "target_clues": ["可能", "可以", "或许"]},
+    {"id": "could", "pattern": "\\bcould\\b", "target_clues": ["可能", "能够", "可以"]},
+    {"id": "although", "pattern": "\\balthough\\b", "target_clues": ["尽管", "虽然"]},
+    {"id": "however", "pattern": "\\bhowever\\b", "target_clues": ["然而", "但是", "不过"]},
+    {"id": "because", "pattern": "\\bbecause\\b", "target_clues": ["因为", "由于"]},
+    {"id": "therefore", "pattern": "\\btherefore\\b", "target_clues": ["因此", "所以", "故"]}
+  ],
+  "candidate_stopwords": [
+    "about", "after", "again", "against", "also", "because", "before", "being", "between", "both", "could", "each", "from", "have", "into", "more", "most", "other", "over", "same", "should", "some", "such", "than", "that", "their", "then", "there", "these", "they", "this", "those", "through", "under", "very", "were", "what", "when", "where", "which", "while", "with", "would"
+  ],
+  "number_pattern": "[-+]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?:[eE][-+]?\\d+)?",
+  "date_pattern": "\\b(?:(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{4}|(?:19|20)\\d{2}[-/]\\d{1,2}[-/]\\d{1,2})\\b",
+  "unit_pattern": "(?:%|‰|ms|s|min|h|hours?|days?|weeks?|years?|kg|mg|µg|ug|g|mM|mmol|mol|nM|µM|uM|mL|µL|uL|L|nm|µm|um|mm|cm|m|km|Hz|kHz|MHz|GHz|eV|keV|MeV|GeV|V|mV|A|mA|W|kW|MW|J|kJ|K|°C|℃|GB|MB|KB|TB|GPUs?|CPUs?|BLEU|tokens?|parameters?|samples?)",
+  "citation_pattern": "\\[(?:\\d+\\s*(?:[-–,;]\\s*\\d+\\s*)*)\\]|\\([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’-]+(?:\\s+et al\\.)?,?\\s+(?:19|20)\\d{2}[a-z]?\\)",
+  "figure_table_pattern": "\\b(?:Fig(?:ure)?s?\\.?|Tables?|Equations?|Eqs?\\.)\\s*\\(?\\d+(?:[.:-]\\d+)?\\)?",
+  "formula_number_pattern": "\\(\\d+(?:[.:-]\\d+)?\\)",
+  "url_email_pattern": "(?:https?://[^\\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})",
+  "scope_qualifiers": [
+    {"id": "suggest", "pattern": "\\bsuggest(?:s|ed)?\\b", "target_clues": ["提示", "表明"]},
+    {"id": "in vitro", "pattern": "\\bin vitro\\b", "target_clues": ["体外"]},
+    {"id": "in vivo", "pattern": "\\bin vivo\\b", "target_clues": ["体内"]},
+    {"id": "under_condition", "pattern": "\\b(?:under|when|if|provided that)\\b|在.+?(?:条件|情况)下", "target_clues": ["当", "若"]}
+  ]
+}
