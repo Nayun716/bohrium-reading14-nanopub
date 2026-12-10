@@ -1,0 +1,31 @@
+resources:
+  - name: nanopub-finalizer
+    path: scripts/finalize_nanopubs.py
+    description: Standard-library CLI for evidence binding, deterministic IDs, contract preservation, verification, and JSON/TriG export.
+  - name: synthetic-regression-tests
+    path: scripts/self_test.py
+    description: Development-only synthetic CLI regressions for positive and failure paths.
+  - name: controlled-relation-vocabulary
+    path: config/relation_vocab.json
+    description: Controlled predicates and standard relation URIs used by the finalizer.
+  - name: assertion-granularity-review
+    path: references/assertion-granularity.md
+    description: Semantic review rules for atomic claims, qualifiers, direction, and references.
+  - name: evidence-sufficiency-review
+    path: references/evidence-sufficiency.md
+    description: Rules for verbatim evidence, minimal sufficiency, tables, inference, and source versions.
+  - name: field-dictionary
+    path: docs/field-dictionary.md
+    description: Evidence index, assertion, source, result envelope, and verification field definitions.
+  - name: minimal-synthetic-input
+    path: examples/example_input.md
+    description: Minimal synthetic invocation example; not a formal case or prepared answer.
+  - name: minimal-synthetic-output
+    path: examples/example_output.json
+    description: Actual finalizer output for the synthetic example, with deterministic IDs and source bindings.
+  - name: synthetic-test-report
+    path: benchmark/self_test_results.json
+    description: Latest synthetic regression report; not fixed-case accuracy or a platform score.
+  - name: independent-packaged-resource-trial
+    path: benchmark/fresh_context_trial.md
+    description: Fresh-context positive, negative, and nearby non-trigger trial with explicit scope limits.

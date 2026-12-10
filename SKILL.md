@@ -1,84 +1,73 @@
 ---
 name: evidence-bound-nanopublication
-description: Split claims in real scientific papers into independently falsifiable atomic assertions, bind each to minimum sufficient verbatim evidence with resolvable page/block/table anchors, audit qualifiers and relation direction, and export machine-readable JSON plus standards-structured Nanopublication TriG. Use for Nanopublication generation, evidence-bound claim extraction, assertion verification, structured scientific knowledge units, or paper question answering that must return claim-level provenance. Do not use for general prose editing, full-text translation without claim extraction, unconstrained summarization, or answers when no source evidence is available.
+description: Read real scientific PDFs, complete case-specific answers or translations, and always extract key conclusions into independently falsifiable atomic assertions with verbatim evidence, resolvable page/block/table anchors, source metadata, and machine-readable JSON/TriG. Use for Nanopublication generation, evidence-bound scientific QA, claim extraction, assertion verification, or structured scientific knowledge units. Do not use for general prose editing, unconstrained summarization, translation unrelated to a scientific source, or answers without source evidence.
 ---
 
-# Evidence-bound Nanopublication workflow
+# 自包含的科研断言与证据工作流
 
-完成输入案例指定的科研阅读任务，并把关键结论组织为可独立复核的断言。实际 `/input/case.json`、`task.md`、原论文和 `output_contract` 优先于本文件中的通用示例。
+读取 `/input/case.json`、`task.md` 和实际科研材料，先完成原合同字段，再从任务范围内的关键结论生成 Nanopublication。原输入、任务范围和 `output_contract` 优先于本文件示例。
 
-## 不可违反的约束
+本 Skill 的运行资源随包提供，入口清单为 `environment/resources.yaml`。运行时不需要克隆 GitHub 仓库，也不调用旧版的 `prepare/plan/merge` 重管线。
 
-- 读取真实材料；文件名和领域标签不是内容证据。保留 `case_id` 与全部原始合同字段。
-- 首先写出诚实的 `/app/output/result.json`，逐阶段改进。`success`、`partial`、`cannot_determine`、`refused` 不得混用。
-- 一条断言只表达一个可独立判断真假的 subject–predicate–object 关系。并列实验结果与因果链拆开，保留条件、样本范围、模态、否定、时间和数值方向。
-- `quote` 必须是证据候选原文的子串；`page`、`block_id`、`bbox`、`table_id`/单元格来自实际索引，不能由模型臆造。
-- `direct` 表示证据直接陈述断言；`indirect` 必须有推论链；`multi_source` 表示多个来源片段共同支撑；`conflicting` 保留冲突双方。找不到依据时使用 `unsupported`，不补造证据。
-- 来源元数据必须来自原文、文件元数据或明确检索记录。未取得的 DOI、ORCID、页码、年份和版本写 `null`，并增加 `uncertainty`。
-- 模型只做断言语义拆解、最小证据选择与歧义关系映射。段块切分、锚点、ID、数字/引用/限定词检查、去重、质量检查与 TriG 导出均由脚本执行。
+## 不可违反的规则
 
-## 1. 建立路径并识别任务边界
+- 保留 `case_id` 和全部原始合同字段；直接问题、指定翻译、解析字段不能用通用三元组替代。
+- **每个案例都要检查并形成关键科学断言**。即使案例只要求问答或翻译，也不能把 `nanopublication_required=false`、空 `assertions` 或“只完成直接字段”当作默认完成路径。材料确实没有可判断断言时，保留空结果、检索范围和 `partial/cannot_determine`，不得编造。
+- 一条断言只表达一个可独立判断真假的 subject–predicate–object 关系；并列结果、不同指标和因果链分别处理，保留条件、样本、模态、否定、时间和数值方向。
+- `quote` 必须来自当前证据索引的原文块；页码、`block_id`、bbox、表格与单元格位置由实际材料决定。不得从文件名、领域标签或论文记忆补造内容。
+- `direct` 直接陈述；`indirect` 必须有推论链；`multi_source` 至少两个共同支撑的定位；`conflicting` 保留冲突；`unsupported` 保留未支撑候选。未报告不等于命题为假。
+- 来源题名、作者、年份、版本和标识符只能来自原文、文件元数据或明确检索记录；未知值写 `null` 或空数组并记录不确定性。
+- 不读取其他案例、其他重复、Baseline 输出或示例作为当前答案。正式运行时无需读取 `environment/examples/`。
 
-设 `SKILL_DIR` 为包含本文件的目录（竞赛安装路径为 `/skills/weekly-skill`），常规路径为：
+## 1. 建立路径并保存诚实的结果封套
 
 ```text
+SKILL_DIR=/skills/weekly-skill
 CASE=/input/case.json
 TASK_MD=/input/task.md
-INPUT_ROOT=/input
-OUTPUT=/app/output
 WORK=/app/work
+OUTPUT=/app/output
 ```
 
-读取案例、任务和原始合同，确定指定段落、页码、语种、问题、需要翻译/回答的附加字段以及环境资源。不要把全论文通用转换替代具体任务。读取 `docs/field-dictionary.md` 获取输出字段语义。
+读取案例和原始 `output_contract`，确定指定页段、语种、问题、翻译和附加字段。尽早创建 `$OUTPUT/result.json`：
 
-## 2. 确定性提取原论文证据
+- 原合同 `properties` 中的字段全部保留；只有 `required` 列表时也保留这些字段。
+- 同时保留 `case_id`、`status=partial`、`status_reason`、`input`、`document`、`sources[]`、`uncertainty[]`、`conflicts[]`、`field_notes{}`、`change_records[]`、`metrics{}` 和 `artifacts{}`。
+- 原合同字段尚未完成时保持空值及具体原因，不用 `success` 占位。后续只改进当前案例的结果。
 
-```bash
-python "$SKILL_DIR/scripts/pdf_evidence.py" \
-  --case "$CASE" --task "$TASK_MD" --input-root "$INPUT_ROOT" \
-  --output "$OUTPUT" --work "$WORK" --budget-seconds 420
-```
+阅读 `environment/docs/field-dictionary.md` 获取运行封套和断言字段语义。
 
-该脚本先保存最小结果，再写入 `document_<name>.json`、对应 `_evidence.jsonl`、可读 Markdown、真实 PNG 预览和运行清单。页面选择与 OCR 交接见 `references/evidence-schema.md`。对扫描页优先使用平台 OCR；没有 OCR 时保留渲染图和人工接管位置，不转写不可读内容。仅需已有证据索引时可直接进入下一步，但不得读取其他案例或先前条件输出。
+## 2. 用平台工具建立当前证据索引
 
-检查涉及答案的页面预览、双栏顺序、表格矩阵、跨页续段、OCR 置信度和文本冲突。表格采用 `matrix/cells/spans`，图片中的曲线数值不能仅由像素臆测。
+使用平台提供的 PDF 文本、页面渲染和 OCR 工具读取原论文。按任务页段范围提取正文，检查双栏阅读顺序、跨页续段、表格矩阵、图注、公式编号和 OCR 置信度。图注不能替代未读曲线数值，不能从像素猜精确数据。
 
-## 3. 准备候选并制定预算
-
-```bash
-python "$SKILL_DIR/scripts/nanopub_pipeline.py" prepare \
-  --case "$CASE" --extracted-dir "$OUTPUT" --output "$OUTPUT" --work "$WORK"
-
-python "$SKILL_DIR/scripts/nanopub_pipeline.py" plan \
-  --case "$CASE" --output "$OUTPUT" --work "$WORK" \
-  --batch-size 8 --max-batch-chars 6000 --elapsed-seconds <已用秒数>
-```
-
-`prepare` 记录候选段、来源元数据候选及其不确定性。`plan` 以摘要/结论、结果、讨论、方法、引言、参考文献的次序分配预算；每批 1–8 段，源文不超过 6000 字符，估算输出不超过 12000 tokens。默认内部投影上限 840 秒，断言批次最多 40，证据复核最多 10 次、来源补全最多 4 次，并保留至少 10 次重试与收尾余量。
-
-检查 `WORK/nanopub/budget_initial.json`、`plan.json` 与 `OUTPUT/budget_plan.json`。投影超预算或批次过多时，脚本会缩小范围并输出排除清单；此时最终状态必须为 `partial`，状态说明和不确定性需列出未覆盖范围。不能为获得 `success` 静默删段。
-
-对任务明确指定的页、段、表或问题，应优先保证这些范围，不被通用优先级挤出。可以缩小批次，不能把 `max-batch-chars` 提高到 6000 以上。需要额外证据判定时，在总计 64 次模型请求内从上述预留额度支出。
-
-## 4. 模型只处理计划批次语义
-
-逐文件读取 `WORK/nanopub/batches/batch_*.json`，严格按其中 `instructions` 和 `controlled_vocabulary` 生成新结果，保存为 `WORK/nanopub/responses/batch_NNN.json`。每个响应覆盖该批全部 `seg_id`，包含：
+写 `$WORK/evidence_index.json`：
 
 ```json
 {
-  "batch_id": "batch_001",
-  "results": [
+  "schema_version": "evidence-index/v1",
+  "case_id": "<current case_id>",
+  "documents": [
     {
-      "seg_id": "actual-input-id",
-      "assertions": [
+      "paper_id": "src_actual_stable_id",
+      "title": "actual title or null",
+      "authors": [{"name": "actual name or null", "raw_text": "actual author block", "orcid": null, "affiliation": null}],
+      "year": null,
+      "version": {"label": null, "type": null, "date": null},
+      "identifiers": {"doi": null, "arxiv": null, "pmid": null, "orcid": []},
+      "data_sources": [],
+      "provenance": {"artifact": "actual-extraction.json", "source_pdf": "actual.pdf", "sha256": null, "metadata_method": "actual method"},
+      "uncertainty": [],
+      "blocks": [
         {
-          "statement": "self-contained single claim",
-          "subject": {"text": "...", "type": null, "identifier": null},
-          "predicate": "controlled relation",
-          "object": {"text": "...", "type": null, "identifier": null},
-          "qualifiers": {"conditions": [], "scope": null, "modality": null, "polarity": "positive", "temporality": null},
-          "evidence_type": "direct",
-          "evidence": [{"candidate_id": "actual-candidate-id", "quote": "exact minimal source substring", "inference_chain": null}]
+          "block_id": "p1_b001",
+          "page": 1,
+          "text": "actual contiguous block text",
+          "bbox": [0, 0, 100, 100],
+          "artifact": "actual-extraction.json",
+          "source_tool": "actual pdf/OCR tool",
+          "table_id": null,
+          "matrix": null
         }
       ]
     }
@@ -86,64 +75,91 @@ python "$SKILL_DIR/scripts/nanopub_pipeline.py" plan \
 }
 ```
 
-要求：
+每个 `block_id` 在论文内唯一并包含实际 PDF 页码；bbox 不可得时为 `null`，不能虚构。表格需要单元格证据时保留实际 `matrix` 和 `table_id`。SHA-256 只有实际计算后填写。索引应覆盖任务指定范围及支撑关键结论所需的相邻上下文，不必把页眉、参考文献和无关全文块都交给模型。
 
-1. 解析 `this/it/上述/该方法`等指代后才写入断言；无法解析就保留疑点，不强行生成。
-2. 一条原文有多个独立数值、比较维度或因果命题时分别建断言，不把整段粘贴到 `statement`。
-3. `subject/predicate/object` 的方向与原文一致；`outperforms` 必须保留指标和比较对象，`causes` 不得由相关性扩写，`no_effect_on` 不得把“不显著”扩写为“完全无作用”。
-4. 引文选择充分且尽量短；为条件、限定、样本和数值保留同一或额外证据锚点。引文跨块/页/表时使用 `multi_source` 和多个实际锚点。
-5. 非英文断言保留原文专业术语，`quote` 始终保持原文。不要翻译证据引文来匹配断言。
-6. 来源于 task.md 的补充答案、翻译或结构化字段按照任务另作审校，不作为 PDF 中不存在的论文结论。
+## 3. 先完成直接答案、翻译和异形字段
 
-模型响应失败时保留缺失批，重试仅针对该批；不得读取示例充当答案，不得将多批合并成难以核验的单条返回。
+根据当前证据块填写原合同字段，不能用 Nanopublication 草稿覆盖或清空它们。
 
-## 5. 审核来源元数据
+- 每个关键直接答案在 `result.sources[]` 中保留实际 `field_path`、`quote`、`page`、`block_id`、`artifact` 和必要的 bbox；译文保留对应原文块。
+- 长翻译逐源块核对，不能把只翻译摘要或首段当作全文完成。无法完成的单元明确标出并保留 `partial`。
+- 确未报告时，在相应 `field_notes` 写明 `not_reported`、已检索页码/块和理由；无法判断写 `cannot_determine` 及缺失证据。空字段没有解释时不能成功。
+- 材料冲突进入 `conflicts[]`，同时保留双方定位，不静默选边。
 
-审阅 `OUTPUT/sources.json`。`authors` 初始值可为几何候选而非可靠逐人姓名，需与实际首页核对。任务允许时可用原文或明确来源检索补全标题、作者、年份、版本与标识符，但最多 4 次模型请求。把审查后的完整结构存为 `WORK/nanopub/source_review.json`，其对象含 `sources` 数组，并在 `merge` 时通过 `--source-review` 指定。不得以常见论文记忆补填 DOI/ORCID；无证据字段保留 `null`/`[]` 及不确定性。
+## 4. 从任务范围拆解关键断言
 
-## 6. 合并、核验并生成双格式结果
+优先处理任务指定段落，以及摘要、结果和结论中的关键科学结论。方法、引言和参考文献仅在回答任务或解释结论所需时使用。按 `environment/references/assertion-granularity.md` 与 `environment/references/evidence-sufficiency.md` 逐项审阅。
 
-```bash
-python "$SKILL_DIR/scripts/nanopub_pipeline.py" merge \
-  --case "$CASE" --output "$OUTPUT" --work "$WORK" \
-  --source-review "$WORK/nanopub/source_review.json"
+将谓词限制在 `environment/config/relation_vocab.json` 内：
 
-python "$SKILL_DIR/scripts/nanopub_pipeline.py" verify \
-  --case "$CASE" --output "$OUTPUT" --work "$WORK"
+- `outperforms/improves` 保留比较对象、指标和条件；`causes` 不能由相关性扩写；`no_effect_on` 不能把“不显著”扩写为“完全无作用”。
+- 指代必须解析为明确实体；一个动词带多个独立数值结果时仍要拆开。
+- 引文取支撑完整主客体、方向、数值和限定的最小充分连续子串。去掉必要指代或条件来缩短引文是不合格的“最小化”。
+- 跨块共同支撑才使用 `multi_source`；若各片段可分别形成独立结论，应拆成多条断言。
+- 不从示例或旧运行复制断言。每次响应只处理少量相关块，确保在 16384 tokens（含推理）内完成并留出最终复核余量。
 
-python "$SKILL_DIR/scripts/validate_result.py" \
-  --case "$CASE" --result "$OUTPUT/result.json" \
-  --report "$OUTPUT/contract_validation.json"
+写 `$WORK/nanopubs_draft.json`：
+
+```json
+{
+  "case_id": "<current case_id>",
+  "assertions": [
+    {
+      "statement": "self-contained atomic scientific claim",
+      "subject": {"text": "explicit entity", "type": null, "identifier": null},
+      "predicate": "controlled relation",
+      "object": {"text": "explicit outcome with metric/value/comparator as needed", "type": null, "identifier": null},
+      "qualifiers": {"conditions": [], "scope": null, "modality": null, "polarity": "positive", "temporality": null},
+      "evidence_type": "direct",
+      "evidence": [{"paper_id": "src_actual_stable_id", "block_id": "p1_b001", "quote": "exact source substring"}],
+      "inference_chain": []
+    }
+  ]
+}
 ```
 
-若未经来源复核，可省略 `--source-review`，但必须保留相应不完整标记。`merge` 接受部分响应并输出诚实结果；`verify` 遇到合同错误或致命质量标记会返回非零，应先检查文件再修复，不可删除断言掩盖失败。
+表格证据可增加零基 `"cell":{"row":1,"col":2}`。不提供页码或 bbox，最终脚本会从当前索引写入。无可靠断言时保留空数组和具体未决原因，不为了数量补造。
 
-最终文件：
+## 5. 确定性绑定、合同保持与 TriG 导出
 
-- `result.json`：原合同全部字段、运行状态、来源、不确定性和真实变更记录；
-- `nanopubs.json`：主交付，逐断言包含七类必备内容；
-- `nanopubs.trig`：从 JSON 确定性生成的 Head、Assertion、Provenance、Publication Info 四个命名图；unsupported、冲突、非原子、证据不足或方向/限定可疑的候选暂缓导出，并在 JSON 的 `trig_export` 中列明；
-- `assertions.md`：可编辑断言清单；
-- `evidence_map.json`：断言到证据和论文的链接；
-- `sources.json`：来源与版本元数据；
-- `quality_report.json`、`verification.json`、`manual_review.md`：机械检查及人工接管项；
-- `run_manifest.json`：保留 PDF 抽取阶段的真实工具与运行记录。
+```bash
+python "$SKILL_DIR/environment/scripts/finalize_nanopubs.py" \
+  --case "$CASE" \
+  --index "$WORK/evidence_index.json" \
+  --draft "$WORK/nanopubs_draft.json" \
+  --result "$OUTPUT/result.json" \
+  --output "$OUTPUT"
+```
 
-机械指标是复核线索，不是语义准确率。任何“高精度/显著提升”结论只可由实际对照和独立语义抽检支持，不能由 `confidence=high` 代替。
+脚本只执行确定性工作：回映射引文、复制真实锚点、检查表格单元格和硬字段完整性、重算来源/条件/证据敏感 ID、保留直接字段、合并来源并生成 TriG。它不进行 PDF 解析、语义拆解或科学真实性评分。
 
-## 7. 异常处置与时间收尾
+退出码：
+
+- `0`：原合同与断言硬完整性检查通过，结果可为 `success`；仍需要 Agent 对语义完整性负责。
+- `1`：已写出结果和 `verification.json`，但存在引文、锚点、重复 ID、合同字段或其他硬检查问题，状态保持 `partial`。修复真实原因，不能删除失败记录掩盖问题。
+- `2`：输入或 IO 错误；检查当前案例路径和 JSON，不复制其他运行材料。
+
+主要输出：
+
+- `result.json`：全部原合同字段、直接答案/译文、状态、来源、不确定性和变更记录；
+- `nanopubs.json`：最终断言、来源、证据、置信度依据、质量状态及 eligible/withheld IDs；
+- `nanopubs.trig`：Head、Assertion、Provenance、Publication Info 四个命名图；
+- `evidence_map.json`、`sources.json`、`assertions.md`：可复核证据链与可读清单；
+- `quality_report.json`、`verification.json`：硬检查结果。`confidence=high` 只表示无硬完整性标记，不是科学真值概率。
+
+## 6. 最终复核与异常处理
+
+逐项检查原合同字段是否完成、直接答案是否仍有证据、翻译是否覆盖指定范围、关键结论是否被通用模板遗漏、TriG 是否只含未标记断言。任何显式未决、缺证据或未完成翻译均保持 `partial/cannot_determine`，不得仅因脚本返回类型正确而宣称完整成功。
 
 | 情况 | 处置 |
 |---|---|
-| 扫描版无文本层 | 使用 OCR JSON 交接；不可用时保留 PNG、标注页码与接管位置。 |
-| 原文不可访问或加密 | 分别设置 `cannot_determine` 或 `refused`，写明权限/密码/下载原因。 |
-| 跨图表证据 | 使用多个锚点；表格增加 `table_id` 与零基 `cell{row,col}`；图注不能替代未读曲线数值。 |
-| 找不到支撑 | `evidence_type=unsupported`、`confidence=unsupported`、空证据数组，进入人工清单。 |
-| 证据冲突 | 双方定位进入 `conflicts`，不静默选边。 |
-| 字段或元数据缺失 | `null`/空数组加具体 `field_notes` 或 `uncertainty`，不得填猜测值。 |
-| 合同不明确 | 保留所有可发现字段，`partial`，说明歧义。 |
-| 模型响应缺批或 JSON 错误 | 隔离并重试该批，保留缺失列表；不得把其他批复制来凑齐。 |
+| 扫描页无文本层 | 使用 OCR 和页面预览；无法读取时保留页码、渲染位置及不确定性。 |
+| 原论文不可访问或加密 | 分别使用 `cannot_determine` 或 `refused`，写明访问/密码原因。 |
+| 跨图表证据 | 使用多个真实锚点；不读曲线时不写精确数值。 |
+| 无支撑或证据冲突 | 分别保留 `unsupported` 或 `conflicting`，不进入 TriG。 |
+| 元数据缺失 | `null`/空数组加具体不确定性，不猜测 DOI、年份或作者。 |
+| 合同不明确 | 保留发现的原字段和歧义说明，保持 `partial`。 |
 
-720 秒时停止可选优化；780 秒前完成合并、合同检查并保留最佳诚实结果。完整可复核的 `partial` 优于超出时限或删去不确定性的 `success`。
+优先保证直接字段和任务指定范围。720 秒时停止扩展可选断言，最迟 780 秒完成一次最终脚本与人工复核，900 秒前结束。完整可复核的 `partial` 优于超时或删去不确定性的 `success`。
 
-开发 self-test 与公开论文对照仅用于维护，不在正式案例运行。`docs/benchmark.md` 记录开发期结果及不利项，不能替代当前案例的语义复核。
+最小合成调用见 `environment/examples/example_input.md` 和 `example_output.json`。`environment/scripts/self_test.py` 只用于开发维护，不在正式案例运行。

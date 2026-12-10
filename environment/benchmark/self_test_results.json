@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "python": "3.12.10",
+  "passed": [
+    "positive_contract_preservation_and_trig",
+    "quote_mismatch_withheld_and_direct_fields_preserved",
+    "indirect_without_chain_withheld",
+    "invalid_table_cell_withheld",
+    "missing_original_answer_is_contract_error",
+    "empty_original_answer_requires_explanation",
+    "zero_assertions_is_not_success"
+  ],
+  "failed": [],
+  "data": "Synthetic fixtures only; no formal cases, model calls, or platform score claims.",
+  "interpretation": "Hard integrity and serialization regressions, not semantic accuracy or fixed-case effectiveness."
+}
