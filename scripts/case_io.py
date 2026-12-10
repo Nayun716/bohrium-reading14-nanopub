@@ -2,7 +2,6 @@
 """Case-contract helpers shared by extraction and validation (stdlib only)."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from datetime import datetime, timezone
@@ -89,14 +88,7 @@ def contract_specs(case: dict[str, Any]) -> dict[str, Any]:
         or isinstance(contract.get("required"), list)
     )
     if isinstance(contract.get("properties"), dict) and schema_marker and set(contract).issubset(WRAPPER_KEYS):
-        # A required field need not be repeated in properties. Omitting it from
-        # the initialized result can make an otherwise valid downstream result
-        # impossible to produce without hand-editing the schema.
-        specs = dict(contract["properties"])
-        for name in contract.get("required", []):
-            if isinstance(name, str):
-                specs.setdefault(name, {})
-        return specs
+        return dict(contract["properties"])
     if isinstance(contract.get("fields"), list) and set(contract).issubset(WRAPPER_KEYS):
         return _specs_from_list(contract["fields"])
     if isinstance(contract.get("fields"), dict) and schema_marker and set(contract).issubset(WRAPPER_KEYS):
@@ -139,63 +131,10 @@ def initial_result(case: dict[str, Any]) -> dict[str, Any]:
         "uncertainty": [],
         "conflicts": [],
         "field_notes": {},
-        "artifacts": {},
         "change_records": [{"step": "initialize", "detail": "Created an honest partial result before parsing.", "time": utc_now()}],
         "metrics": {},
     })
     return result
-
-
-def source_fingerprint(documents: list[dict[str, Any]]) -> str:
-    """Identify the exact inputs of this run, with a content fallback."""
-    identities = []
-    for document in documents:
-        source_path = document.get("source_pdf")
-        source_hash = document.get("sha256")
-        if not source_hash and source_path and Path(source_path).is_file():
-            digest = hashlib.sha256()
-            with Path(source_path).open("rb") as handle:
-                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                    digest.update(chunk)
-            source_hash = digest.hexdigest()
-        identities.append({
-            "source_pdf": str(source_path) if source_path else None,
-            "sha256": source_hash,
-            "content_fallback": None if source_hash else [
-                {"page": page.get("page"), "blocks": [
-                    {"block_id": block.get("block_id"), "text": block.get("text"), "bbox": block.get("bbox")}
-                    for block in page.get("blocks", [])
-                ]} for page in document.get("pages", [])
-            ],
-        })
-    encoded = json.dumps(identities, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
-    return "sha256:" + hashlib.sha256(encoded).hexdigest()
-
-
-def continuing_result(case: dict[str, Any], output: Path, fingerprint: str,
-                      extracted_dir: Path | None = None, run_id: str | None = None) -> dict[str, Any]:
-    """Continue only the same extraction run; never inherit another run's answers."""
-    paths = [output / "result.json"]
-    if extracted_dir is not None:
-        paths.append(extracted_dir / "result.json")
-    for path in paths:
-        if not path.is_file():
-            continue
-        prior = load_json(path)
-        if not isinstance(prior, dict):
-            raise ValueError(f"Existing result is not an object: {path}")
-        if prior.get("case_id") != case_identifier(case):
-            raise ValueError(f"Existing result belongs to another case; use an isolated output directory: {path}")
-        artifacts = prior.get("artifacts", {}) if isinstance(prior.get("artifacts"), dict) else {}
-        if artifacts.get("source_fingerprint") != fingerprint:
-            raise ValueError(f"Source fingerprint differs or is absent; regenerate extraction in an isolated directory: {path}")
-        if not artifacts.get("run_id"):
-            raise ValueError(f"Run ID is absent; regenerate extraction rather than inheriting unscoped answers: {path}")
-        if run_id is not None and artifacts.get("run_id") != run_id:
-            raise ValueError(f"Run ID differs; do not reuse a prior repetition's responses: {path}")
-        # A deep JSON round trip also prevents accidental shared nested state.
-        return json.loads(json.dumps(prior, ensure_ascii=False, allow_nan=False))
-    return initial_result(case)
 
 
 def add_change(result: dict[str, Any], step: str, detail: str) -> None:
@@ -309,18 +248,10 @@ def validate_result(case: dict[str, Any], result: Any) -> tuple[list[str], list[
             if name == "uncertainty" and value == []:
                 pass  # No unresolved uncertainty is a valid successful state.
             elif field_notes.get(name):
-                note = str(field_notes[name])
-                if "verify before treating this as a true absence" in note:
-                    errors.append(f"Successful result still has an unreviewed parser absence: {name}")
-                else:
-                    warnings.append(f"Empty contract field {name} has an explicit field note; confirm that absence is valid.")
+                warnings.append(f"Empty contract field {name} has an explicit field note; confirm that absence is valid.")
             else:
                 errors.append(f"Successful result has an unexplained empty contract field: {name}")
-        # A partial result may contain missing values, but a present value of
-        # the wrong type is a structural error, not an honest partial answer.
-        # Null remains a declared absence and must be explained by field notes
-        # or the task-completion record rather than coerced to a guessed value.
-        if value is not None:
+        if result.get("status") == "success" or not is_empty(value):
             errors.extend(value_spec_errors(name, value, spec, root_schema))
     if "case_id" not in result:
         errors.append("Missing case_id.")

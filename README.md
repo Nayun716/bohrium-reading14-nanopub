@@ -1,29 +1,29 @@
 # PDF to Evidence Nanopublication Skill
 
-从多页科研 PDF 和合同化 task 输入中提取可定位证据，先完成本例答案、指定翻译和异形字段，再按任务需要经预算化候选规划、模型语义拆解和确定性核验输出原子断言 JSON 与 Nanopublication TriG。
+从多页科研 PDF 和合同化 task 输入中提取可定位证据，经预算化候选规划、模型语义拆解和确定性核验，输出原子断言 JSON 与 Nanopublication TriG。
 
 ## 适用范围
 
-用于用户明确提到 nanopublication、纳米知识发布，或要求从科研文献抽取可引用的原子断言、主谓宾关系、证据锚点、来源版本和限定词的任务。也用于原合同要求证据绑定答案或译文的科研 PDF 问答、指定段落翻译和全文翻译，即使不要求生成断言。支持数字/扫描混合 PDF、多列物理布局、表格、跨块证据与预算终止。
+用于用户明确提到 nanopublication、纳米知识发布，或要求从科研文献抽取可引用的原子断言、主谓宾关系、证据锚点、来源版本和限定词的任务。支持数字/扫描混合 PDF、多列物理布局、表格、跨块证据与预算终止。
 
-不用于与科研 PDF 证据任务无关的普通翻译、无科研证据的一般问答、纯润色，也不把预计算开发输出当成新输入答案。正式 case 输入不得读取本仓库的开发结果。详细触发边界见 `SKILL.md`。
+不用于普通全文翻译、无科研证据的一般问答、纯润色，也不把预计算开发输出当成新输入答案。正式 case 输入不得读取本仓库的开发结果。详细触发边界见 `SKILL.md`。
 
 ## 核心保证
 
-- 页、块、bbox、候选字符、ID、引文回映射、去重、质量检查与导出由脚本完成；当前 `run_id` 和来源指纹阻止跨案例、跨重复复用。
-- 模型处理任务范围、直接答案/翻译、断言、关系与证据选择，不能生成锚点或修改机械校验结果。
-- 断言 ID 版本为 `source-spo-qualifiers-evidence-anchors/v2`：哈希输入含规范化 SPO、结构化限定及限定/数值线索、来源论文/PDF 哈希/版本、排序证据引文和实际锚点；重述去重，不同来源、条件或证据模式不静默合并。
-- direct/indirect/multi_source/conflicting/unsupported 五态有别。证据不足、方向存疑、冲突、锚点/单元格无效、限定词不足、ID 不一致或间接断言缺少推论链的候选保留 JSON，但由 `eligible_for_trig()` 阻断 TriG 并列入 withheld IDs。
+- 页、块、bbox、候选字符、ID、引文回映射、去重、质量检查与导出由脚本完成。
+- 模型只在给定候选及证据池内判断断言、关系与证据选择，不能生成锚点或自我审校。
+- 断言 ID 是 `np_` 加规范化 SPO 和排序证据引文 SHA-256 的前 12 位；重述去重，不同证据不一致标记。
+- direct/indirect/multi_source/conflicting/unsupported 五态有别。充分、方向存疑、冲突或限定义项不足的候选保留 JSON，但由 `eligible_for_trig()` 阻断 TriG 并列入 withheld IDs。
 - 缺论文、OCR、响应、时间或证据时诚实输出 `partial`/`cannot_determine`/`refused`，不编造论文元数据或科学事实。
 
 ## 文件导航
 
 - `SKILL.md`：实际工作流、检查点、显式模型输出格式和异常处理。
 - `scripts/pdf_evidence.py`：PDF/OCR/表格/跨列与 contract 处理，复用现有阅读任务提取实现。
-- `scripts/nanopub_pipeline.py`：prepare/plan/task-complete/merge/verify/export，以及任务字段绑定、运行隔离、预算计划、质量规则和 RDF 序列化。
+- `scripts/nanopub_pipeline.py`：prepare/plan/merge/verify/export，以及请求盘结算计划、质量规则和 RDF 序列化。
 - `scripts/case_io.py`、`validate_result.py`：文档隔离、路径拒绝规则与输出合同保护。
 - `scripts/evaluate_benchmark.py`：公开开发对照，不估计平台评分。
-- `scripts/self_test.py`：22 项合成成功/失败与回归测试，含完整 PDF→答案→断言→TriG→verify 正常链路。
+- `scripts/self_test.py`：18 项合成失败与回归测试。
 - `config/`、`references/`、`docs/`：规则、词表、字段字典、方法、适用限制和审查记录。
 - `examples/`：输入格式、20 条公开论文开发样例和相应 TriG。
 - `benchmark/`：公开输入哈希、开发基线/Skill 结果、指标、抽样注释和实测报告。
@@ -35,41 +35,33 @@ Python 3.12 已实测。PDF 层优先使用 PyMuPDF；无此依赖时使用 Popp
 在 Skill 根目录运行：
 
 ```bash
-# PDF 原始证据与最小合同结果；输出必须隔离
+# PDF 原始证据与最小合同结果；输入合同在 case.json 旁目录，输出必须隔离
 python scripts/pdf_evidence.py \
-  --case <case.json> --task <task.md> --input-root <input/> \
-  --output <extracted/> --work <work/> --budget-seconds 120
+  --case <case.json> --input <input/> --output <extracted/> --work <work/>
 
-# 规范候选、直接任务证据、来源元数据与当前运行标识
+# 规范候选、来源元数据与实际 PDF manifest，先落盘最小 result.json
 python scripts/nanopub_pipeline.py prepare \
-  --case <case.json> --task <task.md> --extracted-dir <extracted/> \
-  --output <output/> --work <work/>
+  --case <case.json> --extracted-dir <extracted/> --output <output/> --work <work/>
 
-# 先按 SKILL.md 写 task_scope.json，再制定 360 秒通用断言阶段计划
+# 生成含有同来源证据池的批次；这里只是待处理材料，不是答案
 python scripts/nanopub_pipeline.py plan \
-  --case <case.json> --task <task.md> --output <output/> --work <work/> \
-  --batch-size 8 --max-batch-chars 6000 --max-batches 32 --budget-seconds 360
+  --case <case.json> --output <output/> --work <work/> \
+  --batch-size 8 --max-batch-chars 6000 --max-batches 40
 
-# Agent 按 task_evidence.json 写 task_completion.json，先回答原合同问题/翻译
-python scripts/nanopub_pipeline.py task-complete \
-  --case <case.json> --task <task.md> --output <output/> --work <work/>
-
-# 仅在任务需要时，Agent 阅读 batches/ 并生成当前 run_id 的 responses/。
-# 不用关键字扫描代替模型，不读取开发样例充当答案。
+# Agent 阅读 work/nanopub/batches、按 SKILL.md 只生成语义 responses/。
+# 不用关键字扫描代替模型，并记录实际发生的 API 请求与管理工具访存。
 python scripts/nanopub_pipeline.py merge \
-  --case <case.json> --task <task.md> --output <output/> --work <work/> \
+  --case <case.json> --output <output/> --work <work/> \
   --source-review <optional-source-review.json>
-python scripts/nanopub_pipeline.py task-complete \
-  --case <case.json> --task <task.md> --output <output/> --work <work/>
 python scripts/nanopub_pipeline.py verify \
-  --case <case.json> --task <task.md> --output <output/> --work <work/>
+  --case <case.json> --output <output/> --work <work/>
 python scripts/validate_result.py \
   --case <case.json> --result <output/result.json> --report <output/contract_validation.json>
 ```
 
-输出包括 `result.json`、`task_completion.json`、`nanopubs.json`、`nanopubs.trig`、`evidence_map.json`、`quality_report.json`、`run_manifest.json`、`verification.json` 与 `contract_validation.json`。`result.artifacts` 中声明的文件必须存在。`model_requests` 在缺乏真实使用日志时为 `null`，不能写成虚构的 0，也不能从批次数推断全 Agent 调用数。`contract_validation.json` 只检查合同结构，任务证据和 TriG 最终状态以 `verification.json` 为准。
+输出包括 `result.json`、`nanopubs.json`、`nanopubs.trig`、`evidence_map.json`、`quality_report.json`、`run_manifest.json`、`verification.json` 与 `contract_validation.json`。`result.artifacts` 中的文件必须存在。`model_requests` 初始为 0；记录实际请求日志后再以 KV 日志形式增加，不能从批次数推断全 Agent 调用数。
 
-普通 OCR-first、安静安装、超时、同名多 PDF、跨栏、合并单元格、公式编号、合同保留、任务答案/翻译绑定、负向检索范围、当前运行隔离、正文作者误过滤、来源/条件身份、表格单元格、引文回映射、空候选、TriG 阻断及完整成功验证都有测试。若系统临时目录被沙箱限制，先以 shell 建立工作目录，再运行：
+普通 OCR-first、安静安装、超时、同为文件名多 PDF、跨栏、合并单元格、公式编号、合同保留、引文回映射、空候选和 TriG 阻断都有测试。若系统临时目录被沙箱限制，先以 shell 建立工作目录，再运行：
 
 ```bash
 python scripts/self_test.py \
