@@ -1,8 +1,7 @@
 {
   "valid": true,
-  "recorded_at": "2026-12-10T11:30:30.363945+00:00",
+  "recorded_at": "2026-12-10T14:08:19.466550+00:00",
   "python": "3.12.10",
-  "temporary_workspace": "C:\\Users\\张宁轩\\AppData\\Local\\Temp\\brain\\nanopub-v2-tests-3f9f651b7d5145baaff5a12df31be2d9",
   "cleanup": "not_attempted; retain synthetic fixtures when recursive deletion is sandbox-denied",
   "pymupdf": "1.28.2",
   "passed": [

@@ -1,5 +1,5 @@
 ---
-name: evidence-bound-nanopublication-v2
+name: evidence-bound-nanopublication-v3
 description: Split claims in real scientific papers into independently falsifiable atomic assertions, bind each to minimum sufficient verbatim evidence with resolvable page/block/table anchors, audit qualifiers and relation direction, and export machine-readable JSON plus standards-structured Nanopublication TriG. Also use for scientific-PDF question answering or requested full/selected-text translation when the output contract requires evidence-bound answers or translations, even if no claim extraction is requested. Do not use for general prose editing, unconstrained summarization, translation unrelated to a source-PDF evidence task, or answers when no source evidence is available.
 ---
 

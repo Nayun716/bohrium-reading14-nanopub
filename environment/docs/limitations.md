@@ -24,10 +24,10 @@
 代码与文档中的输出结构版本为 `nanopub-evidence/v1`，断言身份规则另标为 `source-spo-qualifiers-evidence-anchors/v2`。修改字段、词表或阈值时需同步 `docs/field-dictionary.md`、关系 JSON、规则文档、示例和 self-test。运行：
 
 ```bash
-python scripts/self_test.py --output benchmark/self_test_results.json
-python scripts/validate_result.py --case <case.json> --result <result.json>
+python environment/scripts/self_test.py --output environment/benchmark/self_test_results.json
+python environment/scripts/validate_result.py --case <case.json> --result <result.json>
 ```
 
-公开论文二次开发须按 `benchmark/source.json` 重新取得各版本并核对 SHA-256；源站更新后不得沿用旧哈希。开发产物均带 `dev_` 前缀或明确标为公开/合成开发样例，不进入正式案例输入目录。未知工具版本、失败请求、模型请求数和评测分数一律不补写；只有能从本题会话的只读原生事件直接归属的运行计数和时长才可报告。问题修复必须附最小失败夹具与修复后结果，并保留不利发现。
+公开论文二次开发须按公开仓库历史中的来源清单重新取得各版本并核对 SHA-256；源站更新后不得沿用旧哈希。开发产物均带 `dev_` 前缀或明确标为公开/合成开发样例，不进入正式案例输入目录。未知工具版本、失败请求、模型请求数和评测分数一律不补写；只有能从本题会话的只读原生事件直接归属的运行计数和时长才可报告。问题修复必须附最小失败夹具与修复后结果，并保留不利发现。
 
 本 Skill 采用可复用代码：PDF 几何提取/OCR 交接和合同工具来自本项目阅读01资产，限定词配置与预算规划思路来自阅读03资产；断言结构、候选过滤、证据绑定、质量检查、TriG 导出和本题对照脚本为新增实现。底座不通过个人绝对路径引用。

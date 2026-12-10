@@ -1,46 +1,70 @@
 resources:
-  - {name: pdf-evidence, path: scripts/pdf_evidence.py, description: "PDF page, reading-order block, bbox, table, OCR and source extraction."}
-  - {name: nanopub-pipeline, path: scripts/nanopub_pipeline.py, description: "Prepare, plan, task-complete, merge and verify current-run evidence-bound assertions."}
-  - {name: case-contract-io, path: scripts/case_io.py, description: "Shared original-contract parsing, honest result envelopes and validation helpers."}
-  - {name: result-validator, path: scripts/validate_result.py, description: "Standalone original output-contract validation CLI."}
-  - {name: synthetic-regression-runner, path: scripts/self_test.py, description: "Development-only synthetic PDF and lifecycle regressions."}
-  - {name: benchmark-evaluator, path: scripts/evaluate_benchmark.py, description: "Reusable public-development metrics computation, not formal-case evaluation."}
-  - {name: controlled-relations, path: config/relation_vocab.json, description: "Controlled relation vocabulary and standard URI mappings."}
-  - {name: deterministic-rules, path: config/rules.json, description: "Versioned numeric, qualifier and evidence-check patterns."}
-  - {name: assertion-granularity, path: references/assertion-granularity.md, description: "Atomicity, qualifier, comparison, direction and reference review rules."}
-  - {name: evidence-sufficiency, path: references/evidence-sufficiency.md, description: "Minimum sufficient evidence, source version and multi-anchor rules."}
-  - {name: evidence-schema, path: references/evidence-schema.md, description: "Page, block, table, OCR and rendering evidence schema."}
-  - {name: relation-guide, path: references/relation-vocabulary.md, description: "Controlled relation selection and direction guide."}
-  - {name: untranslated-marks, path: references/untranslated-marks.md, description: "Honest partial translation and untranslated-unit conventions."}
-  - {name: field-dictionary, path: docs/field-dictionary.md, description: "Original contract, assertion, evidence, source and runtime field definitions."}
-  - {name: methods, path: docs/methods.md, description: "Extraction, identity, evidence binding and export methods."}
-  - {name: development-benchmark, path: docs/benchmark.md, description: "Public development comparison methods, metrics and adverse findings."}
-  - {name: limitations, path: docs/limitations.md, description: "Known semantic, OCR, metadata, signing and efficiency limitations."}
-  - {name: manual-audit, path: docs/manual_audit.md, description: "Public development semantic audit and sampling limitations."}
-  - {name: minimal-example-input, path: examples/example_input.md, description: "Synthetic invocation example, not a prepared formal answer."}
-  - {name: minimal-example-output, path: examples/example_output.json, description: "Synthetic output structure with explicit example marker."}
-  - {name: public-sample-assertions, path: examples/sample_assertions.json, description: "Twenty public-paper development assertions, never fixed-case answers."}
-  - {name: public-sample-trig, path: examples/sample_assertions_trig.txt, description: "TriG text export corresponding to public development samples."}
-  - {name: development-task, path: benchmark/development_task.md, description: "Public synthetic-development task definition."}
-  - {name: development-case, path: benchmark/development_case.json, description: "Public development case contract."}
-  - {name: budget-plan-record, path: benchmark/budget_plan_final.json, description: "Historical development budget plan, not a formal-case plan."}
-  - {name: development-annotations, path: benchmark/dev_annotations_iteration_v2.json, description: "Public development annotations for iterative review."}
-  - {name: baseline-paper-1, path: benchmark/dev_baseline_result_p1.json, description: "Public paper 1 baseline development result."}
-  - {name: baseline-paper-2, path: benchmark/dev_baseline_result_p2.json, description: "Public paper 2 baseline development result."}
-  - {name: baseline-paper-3, path: benchmark/dev_baseline_result_p3.json, description: "Public paper 3 baseline development result."}
-  - {name: development-revision-map, path: benchmark/dev_revision_map.json, description: "Public development revision provenance."}
-  - {name: iteration-1-paper-1, path: benchmark/iteration_v1_metrics_p1.json, description: "First-iteration public paper 1 metrics."}
-  - {name: iteration-1-paper-2, path: benchmark/iteration_v1_metrics_p2.json, description: "First-iteration public paper 2 metrics."}
-  - {name: iteration-1-paper-3, path: benchmark/iteration_v1_metrics_p3.json, description: "First-iteration public paper 3 metrics."}
-  - {name: final-metrics-paper-1, path: benchmark/metrics_final_p1.json, description: "Final public paper 1 development metrics."}
-  - {name: final-metrics-paper-2, path: benchmark/metrics_final_p2.json, description: "Final public paper 2 development metrics."}
-  - {name: final-metrics-paper-3, path: benchmark/metrics_final_p3.json, description: "Final public paper 3 development metrics."}
-  - {name: final-metrics-combined, path: benchmark/metrics_final.json, description: "Combined public development metrics with adverse minimal-evidence result."}
-  - {name: repetition-2-metrics, path: benchmark/metrics_repetition2.json, description: "Second public development repetition metrics."}
-  - {name: semantic-annotations, path: benchmark/annotations.json, description: "Fixed-seed public semantic-audit annotations and limits."}
-  - {name: source-manifest, path: benchmark/source.json, description: "Public paper sources used only for development."}
-  - {name: run-manifest-paper-1, path: benchmark/dev_run_manifest_p1.json, description: "Public paper 1 development run manifest."}
-  - {name: run-manifest-paper-2, path: benchmark/dev_run_manifest_p2.json, description: "Public paper 2 development run manifest."}
-  - {name: run-manifest-paper-3, path: benchmark/dev_run_manifest_p3.json, description: "Public paper 3 development run manifest."}
-  - {name: synthetic-test-report, path: benchmark/self_test_results.json, description: "Latest synthetic regression report, not formal-case accuracy."}
-  - {name: fresh-context-trial, path: benchmark/fresh_context_trial.md, description: "Independent packaged QA, translation and mandatory-assertion lifecycle trial with limitations."}
+  - name: pdf-evidence
+    path: scripts/pdf_evidence.py
+    description: "PDF page, reading-order block, bbox, table, OCR and source extraction."
+  - name: nanopub-pipeline
+    path: scripts/nanopub_pipeline.py
+    description: "Prepare, plan, task-complete, merge and verify current-run evidence-bound assertions."
+  - name: case-contract-io
+    path: scripts/case_io.py
+    description: "Shared original-contract parsing, honest result envelopes and validation helpers."
+  - name: result-validator
+    path: scripts/validate_result.py
+    description: "Standalone original output-contract validation CLI."
+  - name: synthetic-regression-runner
+    path: scripts/self_test.py
+    description: "Development-only synthetic PDF and lifecycle regressions."
+  - name: benchmark-evaluator
+    path: scripts/evaluate_benchmark.py
+    description: "Reusable public-development metrics computation, not formal-case evaluation."
+  - name: controlled-relations
+    path: config/relation_vocab.json
+    description: "Controlled relation vocabulary and standard URI mappings."
+  - name: deterministic-rules
+    path: config/rules.json
+    description: "Versioned numeric, qualifier and evidence-check patterns."
+  - name: assertion-granularity
+    path: references/assertion-granularity.md
+    description: "Atomicity, qualifier, comparison, direction and reference review rules."
+  - name: evidence-sufficiency
+    path: references/evidence-sufficiency.md
+    description: "Minimum sufficient evidence, source version and multi-anchor rules."
+  - name: evidence-schema
+    path: references/evidence-schema.md
+    description: "Page, block, table, OCR and rendering evidence schema."
+  - name: relation-guide
+    path: references/relation-vocabulary.md
+    description: "Controlled relation selection and direction guide."
+  - name: untranslated-marks
+    path: references/untranslated-marks.md
+    description: "Honest partial translation and untranslated-unit conventions."
+  - name: field-dictionary
+    path: docs/field-dictionary.md
+    description: "Original contract, assertion, evidence, source and runtime field definitions."
+  - name: methods
+    path: docs/methods.md
+    description: "Extraction, identity, evidence binding and export methods."
+  - name: development-benchmark
+    path: docs/benchmark.md
+    description: "Concise public-development metrics, sources and adverse findings."
+  - name: limitations
+    path: docs/limitations.md
+    description: "Known semantic, OCR, metadata, signing and efficiency limitations."
+  - name: minimal-example-input
+    path: examples/example_input.md
+    description: "Synthetic invocation example, not a prepared formal answer."
+  - name: minimal-example-output
+    path: examples/example_output.json
+    description: "Synthetic output structure with explicit example marker."
+  - name: public-sample-assertions
+    path: examples/sample_assertions.json
+    description: "Twenty public-paper development assertions, never fixed-case answers."
+  - name: public-sample-trig
+    path: examples/sample_assertions_trig.txt
+    description: "TriG text export corresponding to public development samples."
+  - name: synthetic-test-report
+    path: benchmark/self_test_results.json
+    description: "Synthetic regression report without local-machine paths."
+  - name: fresh-context-trial
+    path: benchmark/fresh_context_trial.md
+    description: "Independent packaged QA, translation and mandatory-assertion lifecycle trial."
