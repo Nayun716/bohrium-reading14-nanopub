@@ -1,1 +1,45 @@
-{"valid":true,"recorded_at":"2026-12-06T03:27:28.122680+00:00","python":"3.12.10","temporary_workspace":"C:\\Users\\张宁轩\\.bohrium\\desktop\\prod\\sessions\\3334fe43-83d6-4865-863d-fd831cb9dd4d\\bohrium\\work\\self-test-r2","cleanup":"not_attempted; retain synthetic fixtures when recursive deletion is sandbox-denied","pymupdf":"1.28.2","passed":["contract_preservation_and_validation","two_column_running_matter_and_table","merged_cells_and_formula_number","external_ocr_coordinate_conversion","mixed_scan_still_uses_ocr","same_named_multi_pdf_isolation","encrypted_pdf_refusal","poppler_bbox_fallback","page_selection_and_parse_contract","dotted_filename_artifacts","cross_column_and_formula_guards","benchmark_normalization_guards","deadline_checkpoint","no_document_is_honest","quote_mapping_and_entity_guards","assertion_quality_and_deterministic_ids","dedup_and_trig_withholding","batch_limits_and_partial_lifecycle"],"failed":[],"data":"Synthetic fixtures generated in a temporary directory; no formal cases or model calls."}
+{
+  "valid": true,
+  "recorded_at": "2026-12-10T07:31:31.054240+00:00",
+  "python": "3.12.10",
+  "pymupdf": "1.28.2",
+  "temporary_workspace": "Omitted from the portable resource; the actual workspace path is retained in the external development report.",
+  "cleanup": "Synthetic fixtures retained; no recursive deletion or permission escalation.",
+  "passed": [
+    "contract_preservation_and_validation",
+    "two_column_running_matter_and_table",
+    "merged_cells_and_formula_number",
+    "external_ocr_coordinate_conversion",
+    "mixed_scan_still_uses_ocr",
+    "same_named_multi_pdf_isolation",
+    "encrypted_pdf_refusal",
+    "poppler_bbox_fallback",
+    "page_selection_and_parse_contract",
+    "running_matter_dedup_and_task_page_scope",
+    "dotted_filename_artifacts",
+    "cross_column_and_formula_guards",
+    "benchmark_normalization_guards",
+    "deadline_checkpoint",
+    "no_document_is_honest",
+    "quote_mapping_and_entity_guards",
+    "assertion_quality_and_deterministic_ids",
+    "source_condition_identity_and_table_cells",
+    "dedup_and_trig_withholding",
+    "direct_contract_answers_translation_and_negative_results",
+    "batch_limits_and_partial_lifecycle",
+    "positive_answer_nanopub_trig_and_verification_lifecycle"
+  ],
+  "failed": [],
+  "cli_validation": {
+    "task_complete_exit": 0,
+    "verify_exit": 0,
+    "validate_result_exit": 0,
+    "result_status": "success",
+    "task_complete": true,
+    "contract_valid": true,
+    "trig_matches_json": true,
+    "task_evidence_valid": true
+  },
+  "data": "Synthetic fixtures only; no formal cases, prepared formal answers, model calls or platform scores.",
+  "interpretation": "Mechanical regression evidence for this working copy, not semantic accuracy, hidden-case performance or a predicted submission score."
+}

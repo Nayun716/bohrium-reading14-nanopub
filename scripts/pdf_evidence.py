@@ -19,8 +19,12 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-from case_io import add_change, add_uncertainty, contract_document, contract_specs, initial_result, load_json, utc_now, value_spec_errors, write_json
+from case_io import (
+    add_change, add_uncertainty, contract_document, contract_specs, initial_result,
+    load_json, source_fingerprint, utc_now, value_spec_errors, write_json,
+)
 
 try:
     import pymupdf as fitz
@@ -193,6 +197,27 @@ def requested_pages(case: Any, override: str | None = None) -> list[int] | None:
                     return parse_page_list(f"{value[0]}-{value[1]}")
                 return parse_page_list(value)
     return None
+
+
+def task_page_selection(task_text: str) -> tuple[list[int] | None, list[str]]:
+    """Read only explicit numeric page requests; never infer pages from labels."""
+    pattern = re.compile(
+        r"(?:\b(?:pdf\s+)?pages?\s+|\bpp?\.\s*|第\s*)"
+        r"(\d+(?:\s*[-–—~]\s*\d+|\s*(?:至|到)\s*\d+)?"
+        r"(?:\s*(?:,|，|、|\band\b|\bor\b)\s*\d+(?:\s*[-–—~]\s*\d+|\s*(?:至|到)\s*\d+)?)*)",
+        re.I,
+    )
+    pages: list[int] = []
+    evidence: list[str] = []
+    for match in pattern.finditer(task_text):
+        expression = match.group(1)
+        for component in re.split(r"\s*(?:,|，|、|\band\b|\bor\b)\s*", expression, flags=re.I):
+            normalized = re.sub(r"[—~]|至|到", "-", component)
+            parsed = parse_page_list(normalized)
+            if parsed:
+                pages.extend(parsed)
+        evidence.append(match.group(0))
+    return (sorted(set(pages)) if pages else None), evidence
 
 
 def safe_pdf_stem(pdf_path: Path) -> str:
@@ -890,9 +915,15 @@ def classify_document(pages: list[dict[str, Any]]) -> dict[str, Any]:
                 if affiliation_like:
                     document["affiliations"].append({"text": block["text"], "page": 1, "block_id": block_id})
                 if title_block and block["bbox"] and title_block["bbox"] and block["bbox"][1] >= title_block["bbox"][3] - 2 and block["bbox"][1] < page["height"] * 0.45:
-                    document["authors"].append({"text": block["text"], "page": 1, "block_id": block_id,
-                                                "contains_affiliation": affiliation_like,
-                                                "note": "Geometric block candidate; mixed author/affiliation roles require verification."})
+                    sentence_body = (len(re.findall(r"[.!?。！？](?:\s|$)", text)) >= 2 and len(text.split()) >= 12)
+                    person_name = bool(re.search(r"\b[A-Z][a-z]{1,}(?:[-'][A-Za-z]+)?\s+(?:[A-Z]\.\s*)?[A-Z][a-z]{1,}\b", text))
+                    cjk_name_list = bool(re.search(r"[\u4e00-\u9fff]{2,4}(?:\s*[,，、]\s*[\u4e00-\u9fff]{2,4})+", text))
+                    title_like_size = ((block.get("font_size") or 0) >= 0.85 * (title_block.get("font_size") or 0))
+                    if person_name or cjk_name_list:
+                        if not sentence_body and not title_like_size:
+                            document["authors"].append({"text": block["text"], "page": 1, "block_id": block_id,
+                                                        "contains_affiliation": affiliation_like,
+                                                        "note": "Geometry plus person-name pattern; names, author markers and affiliations still require source review."})
             if previous_body and previous_body["page"] != page["page"]:
                 left = normalized(previous_body["text"]); right = text
                 same_column = previous_body.get("column_path") == block.get("column_path")
@@ -906,6 +937,13 @@ def classify_document(pages: list[dict[str, Any]]) -> dict[str, Any]:
     document["abstract"] = "\n\n".join(abstract_parts)
     document["keywords"] = "\n".join(keyword_parts)
     document["formulas"] = consolidate_formula_numbers(document["formulas"])
+    # Running matter and margin notes can occur both in raw blocks and in the
+    # ordered reading sequence. Keep one reference to each real source block.
+    for field in ("headers_footers", "margin_notes"):
+        unique: dict[tuple[Any, Any], dict[str, Any]] = {}
+        for item in document[field]:
+            unique.setdefault((item.get("page"), item.get("block_id")), item)
+        document[field] = list(unique.values())
     return document
 
 
@@ -1372,8 +1410,8 @@ def main() -> int:
     parser.add_argument("--work", default="/app/work")
     parser.add_argument("--ocr-dir", type=Path)
     parser.add_argument("--pages", help="One-based page selection, for example 1-3,5; overrides an explicit case page range.")
-    parser.add_argument("--budget-seconds", type=float, default=600.0,
-                        help="Internal extraction budget; defaults to 600 s to reserve 300 s for agent review and contract completion.")
+    parser.add_argument("--budget-seconds", type=float, default=120.0,
+                        help="Extraction-stage budget; reserve time for case-specific answers, Nanopublication semantics and final verification.")
     args = parser.parse_args()
     started = time.monotonic()
     deadline = started + max(0.001, args.budget_seconds)
@@ -1381,20 +1419,34 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
     case = load_json(args.case)
     result = initial_result(case)
+    run_id = "run_" + uuid4().hex
+    result["artifacts"] = {"run_id": run_id, "source_fingerprint": None}
     result_path = output / "result.json"
     write_json(result_path, result)
-    manifest: dict[str, Any] = {"schema_version": "pdf-evidence-run/v1", "started_at": utc_now(),
+    manifest: dict[str, Any] = {"schema_version": "pdf-evidence-run/v1", "run_id": run_id, "started_at": utc_now(),
                                 "environment": environment_info(), "status": "running", "documents": []}
     write_json(output / "run_manifest.json", manifest)
     try:
         pdfs = discover_pdfs(case, Path(args.input_root))
         selected_pages = requested_pages(case, args.pages)
+        page_scope_source = "override" if args.pages else "case"
+        task_page_evidence: list[str] = []
+        if selected_pages is None and Path(args.task).is_file():
+            task_text = Path(args.task).read_text(encoding="utf-8-sig")
+            selected_pages, task_page_evidence = task_page_selection(task_text)
+            page_scope_source = "task_explicit_numeric_pages" if selected_pages else "unrestricted"
+        elif selected_pages is None:
+            page_scope_source = "unrestricted"
         result["input"] = {"pdf_paths": [str(path) for path in pdfs], "case_path": str(args.case),
                            "task_path": str(args.task), "requested_pages": selected_pages,
+                           "page_scope_source": page_scope_source, "task_page_evidence": task_page_evidence,
                            "pages": 0, "processed_pages": 0,
                            "has_text_layer": False, "encrypted": False, "scanned": False}
         result["partial_artifacts"] = []
         add_change(result, "environment_probe", "Recorded actual Python, PDF and OCR tool availability in run_manifest.json.")
+        if task_page_evidence:
+            add_uncertainty(result, "Task-derived page scope", "Explicit numeric page expressions were parsed from task.md; verify them against the requested scope.",
+                            task_quotes=task_page_evidence)
         if not pdfs:
             result["status"] = "cannot_determine"
             result["status_reason"] = "No PDF was found in case references or under the input root."
@@ -1469,6 +1521,7 @@ def main() -> int:
             "reordered_text_blocks": sum(d["diagnostics"]["reordered_text_blocks"] for d in documents),
             "evidence_locator_coverage": round(sum(d["diagnostics"]["evidence_locator_coverage"] for d in documents) / len(documents), 4) if documents else 0.0,
             "elapsed_s": round(time.monotonic() - started, 3)}
+        result["artifacts"]["source_fingerprint"] = source_fingerprint(documents)
         if documents:
             add_change(result, "extraction_complete", "Wrote structured JSON, readable Markdown, evidence JSONL, and an updated partial result.")
         else:

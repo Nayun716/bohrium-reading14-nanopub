@@ -35,11 +35,12 @@ def make_basic(path: Path) -> None:
         if number == 1:
             page.insert_textbox(fitz.Rect(50, 55, 545, 105), "A Synthetic Two Column Study", fontsize=16, align=1)
             page.insert_text((50, 120), "Alice Example", fontsize=10)
+            page.insert_text((350, 120), "Synthetic publication year 2026.", fontsize=10)
             page.insert_text((50, 145), "Abstract", fontsize=12)
             page.insert_textbox(fitz.Rect(50, 160, 545, 205), "Synthetic evidence only; not a competition case.", fontsize=10)
             page.insert_text((50, 225), "1. Introduction", fontsize=12)
             page.insert_textbox(fitz.Rect(325, 235, 545, 760), "RIGHT_OMEGA follows the left column. " * 8, fontsize=10)
-            page.insert_textbox(fitz.Rect(50, 255, 270, 760), "LEFT_ALPHA precedes the right column. " * 8, fontsize=10)
+            page.insert_textbox(fitz.Rect(50, 255, 270, 760), "LEFT_ALPHA precedes the right column. In synthetic tests, LEFT_ALPHA improves RIGHT_OMEGA by 20%. " * 4, fontsize=10)
         else:
             page.insert_text((50, 60), "2. Results", fontsize=12)
             page.insert_text((50, 85), "Table 1. Synthetic measurements", fontsize=10)
@@ -93,14 +94,15 @@ def make_scan(path: Path, mixed: bool = False) -> None:
     doc.save(path); doc.close()
 
 
-def run_parser(root: Path, name: str, case: dict, extra: list[str] | None = None) -> dict:
+def run_parser(root: Path, name: str, case: dict, extra: list[str] | None = None,
+               task_text: str = "Synthetic regression only.") -> dict:
     input_dir = root / (name + "_input"); output = root / (name + "_output")
     input_dir.mkdir(parents=True, exist_ok=True)
     case_path = input_dir / "case.json"; task_path = input_dir / "task.md"
-    write_json(case_path, case); task_path.write_text("Synthetic regression only.", encoding="utf-8")
+    write_json(case_path, case); task_path.write_text(task_text, encoding="utf-8")
     command = [sys.executable, str(PARSER), "--case", str(case_path), "--task", str(task_path),
                "--input-root", str(input_dir), "--output", str(output), "--work", str(root / (name + "_work"))]
-    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
     proc = subprocess.run(command + (extra or []), capture_output=True, text=True, env=env, timeout=90)
     assert proc.returncode == 0, (proc.returncode, proc.stdout, proc.stderr)
     return load_json(output / "result.json")
@@ -132,6 +134,12 @@ def main() -> int:
         result["sources"] = [{"page": 1}]; result["properties"] = ""; errors, _ = validate_result(direct, result); assert errors
         result["field_notes"] = {"properties": "Not present in the synthetic source."}
         errors, warnings = validate_result(direct, result); assert not errors and warnings
+        required_only = {"case_id": "required-only", "output_contract": {"type": "object", "required": ["answer"]}}
+        required_result = initial_result(required_only)
+        assert "answer" in required_result and required_result["answer"] == ""
+        required_result["answer"] = "Filled from the synthetic task"
+        errors, _ = validate_result(required_only, required_result)
+        assert not errors, errors
         extended = {"output_contract": {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://example.invalid/result.schema.json", "type": "object", "properties": {"title": {"$ref": "#/$defs/name"}}, "$defs": {"name": {"type": "string"}}}}
         assert initial_result(extended)["title"] == "" and "properties" not in initial_result(extended) and "$id" not in initial_result(extended)
         referenced = initial_result(extended); referenced.update(status="success", title=123, sources=[{"page": 1}])
@@ -143,7 +151,7 @@ def main() -> int:
         properties_only = {"output_contract": {"properties": {"type": "string"}}}
         assert initial_result(properties_only)["properties"] == ""
         typed = {"case_id": "typed", "output_contract": {"authors": {"type": "array", "items": {"type": "string"}}}}
-        invalid = initial_result(typed); invalid.update(status="success", authors=[{"name": "not a string"}], sources=[{"page": 1}])
+        invalid = initial_result(typed); invalid.update(status="partial", authors=[{"name": "not a string"}], sources=[{"page": 1}])
         errors, _ = validate_result(typed, invalid); assert any("authors[0]" in error for error in errors), errors
         nested = {"case_id": "nested", "output_contract": {"payload": {"type": "object", "properties": {"count": {"type": "integer"}}, "required": ["count"]}}}
         bad_nested = initial_result(nested); bad_nested.update(status="success", payload={"count": "one"}, sources=[{"page": 1}])
@@ -156,11 +164,14 @@ def main() -> int:
         doc = document(result); first = doc["pages"][0]
         by_id = {block["block_id"]: block for block in first["blocks"]}
         texts = [by_id[block_id]["text"] for block_id in first["ordered_block_ids"]]
-        left = next(i for i, text in enumerate(texts) if "LEFT_ALPHA" in text)
-        right = next(i for i, text in enumerate(texts) if "RIGHT_OMEGA" in text)
+        left = next(i for i, text in enumerate(texts) if "LEFT_ALPHA precedes" in text)
+        right = next(i for i, text in enumerate(texts) if "RIGHT_OMEGA follows" in text)
         assert left < right and len(doc["headers_footers"]) == 4
         assert doc["tables"][0]["matrix"] == [["Sample", "Value"], ["A", "1.0"], ["B", "2.0"]]
         assert not doc["formulas"]  # LEFT_ALPHA and other identifiers are not formulas.
+        assert not any("LEFT_ALPHA" in item["text"] or "RIGHT_OMEGA" in item["text"] for item in doc["authors"])
+        candidates, _ = np.make_candidates(np.load_documents(root / "layout_output"))
+        assert len(candidates) >= 2 and any("improves RIGHT_OMEGA by 20%" in item["source_text"] for item in candidates)
 
     @register("merged_cells_and_formula_number")
     def test_complex(root: Path) -> None:
@@ -228,7 +239,7 @@ def main() -> int:
         assert len(pages) == 2 and pages[0]["blocks"][0]["bbox"]
         pe.order_pages(pages)
         text = "\n".join(block["text"] for block in pages[0]["blocks"] if block.get("reading_order"))
-        assert "LEFT_ALPHA" in text and "RIGHT_OMEGA" in text and text.index("LEFT_ALPHA") < text.index("RIGHT_OMEGA")
+        assert "LEFT_ALPHA precedes" in text and "RIGHT_OMEGA follows" in text and text.index("LEFT_ALPHA precedes") < text.index("RIGHT_OMEGA follows")
         selected = pe.extract_pdftotext(source, selected_pages=[2])
         assert [page["page"] for page in selected] == [2], "Fallback must pass the page range to Poppler and retain source numbering."
         assert pe.poppler_page_count(source) == 2
@@ -253,8 +264,29 @@ def main() -> int:
         assert result["tables"] == [] and result["field_notes"]["tables"]
         result["status"] = "success"
         case = {"case_id": "pages", "output_contract": contract}
+        errors, _ = validate_result(case, result)
+        assert any("unreviewed parser absence" in error for error in errors), errors
+        result["field_notes"]["tables"] = "not_applicable: page 2 was explicitly excluded; the requested page 1 has no table."
         errors, warnings = validate_result(case, result)
         assert not errors and any("tables" in warning for warning in warnings)
+
+    @register("running_matter_dedup_and_task_page_scope")
+    def test_running_matter_and_task_scope(root: Path) -> None:
+        header = {"kind": "header", "block_id": "p1_h", "text": "SYNTHETIC HEADER", "bbox": [0, 0, 100, 10],
+                  "font_size": 8, "orientation": "horizontal", "source_tool": "synthetic"}
+        margin = {"kind": "margin_note", "block_id": "p1_m", "text": "Synthetic margin", "bbox": [550, 100, 590, 120],
+                  "font_size": 8, "orientation": "horizontal", "source_tool": "synthetic"}
+        page = {"page": 1, "width": 600, "height": 800, "blocks": [header, deepcopy(header), margin, deepcopy(margin)],
+                "ordered_block_ids": ["p1_h", "p1_m"], "tables": []}
+        classified = pe.classify_document([page])
+        assert len(classified["headers_footers"]) == 1 and len(classified["margin_notes"]) == 1
+        pages, quotes = pe.task_page_selection("Read PDF pages 1-2 and page 4. Also inspect 第3、5页.")
+        assert pages == [1, 2, 3, 4, 5] and quotes
+        make_basic(root / "task_scope_input" / "synthetic.pdf")
+        result = run_parser(root, "task_scope", {"case_id": "task-scope", "pdf_path": "synthetic.pdf", "output_contract": {"answer": {"type": "string"}}},
+                            task_text="Answer only from PDF page 2.")
+        assert result["document"]["selected_pages"] == [2]
+        assert result["input"]["page_scope_source"] == "task_explicit_numeric_pages" and result["input"]["task_page_evidence"]
 
     @register("dotted_filename_artifacts")
     def test_dotted_filename(root: Path) -> None:
@@ -315,13 +347,13 @@ def main() -> int:
         raw = "Under this setting, Alpha-\nFold achieved 80.5% on GLUE."
         recovered, error = np.aligned_quote(raw, "AlphaFold achieved 80.5%")
         assert error is None and recovered == "Alpha-\nFold achieved 80.5%"
-        tokens = np.proper_and_numeric_tokens("Under this setting, AlphaFold achieved 80.5% on GLUE.")
-        assert "Under" not in tokens and "80.5" in tokens and "GLUE" in tokens and "AlphaFold" in tokens
+        tokens = np.proper_and_numeric_tokens("Under this setting, AlphaFold achieved 80.5% on GLUE for LEFT_ALPHA.")
+        assert "Under" not in tokens and "80.5" in tokens and "GLUE" in tokens and "AlphaFold" in tokens and "LEFT_ALPHA" in tokens
         missing, error = np.aligned_quote(raw, "AlphaFold achieved 90.0%")
         assert missing is None and error == "quote_mismatch"
 
     def nano_fixture(quote="BERT achieved 80.5% on GLUE."):
-        candidate = {"candidate_id": "c1", "page": 1, "block_id": "p1_b001", "bbox": [1, 2, 3, 4],
+        candidate = {"candidate_id": "c1", "paper_id": "paper1", "page": 1, "block_id": "p1_b001", "bbox": [1, 2, 3, 4],
                      "source_artifact": "document_test.json", "source_tool": "synthetic", "table_id": None, "text": quote}
         segment = {"seg_id": "c1", "paper_id": "paper1", "section_title": "Abstract", "source_artifact": "document_test.json"}
         source = {"paper_id": "paper1", "title": "Synthetic test", "authors": [{"name": "A"}], "year": 2024,
@@ -354,6 +386,39 @@ def main() -> int:
         np.audit_assertions([broad], lookup)
         assert "too_broad" in broad["review_flags"] and "unresolved_reference" in broad["review_flags"]
 
+    @register("source_condition_identity_and_table_cells")
+    def test_identity_and_cells(root: Path) -> None:
+        raw, segment, lookup, sources = nano_fixture()
+        vitro = deepcopy(raw); vitro["statement"] = "BERT achieved 80.5% on GLUE in vitro."
+        vivo = deepcopy(raw); vivo["statement"] = "BERT achieved 80.5% on GLUE in vivo."
+        first = np.bind_assertion(vitro, segment, lookup, sources, [])
+        second = np.bind_assertion(vivo, segment, lookup, sources, [])
+        assert first["assertion_id"] != second["assertion_id"]
+        unique, _ = np.deduplicate([first, second])
+        assert len(unique) == 2
+        segment2 = deepcopy(segment); segment2["paper_id"] = "paper2"
+        lookup2 = {"c1": deepcopy(lookup["c1"])}; lookup2["c1"]["paper_id"] = "paper2"
+        sources2 = {"paper2": deepcopy(sources["paper1"])}; sources2["paper2"]["paper_id"] = "paper2"
+        other_paper = np.bind_assertion(deepcopy(raw), segment2, lookup2, sources2, [])
+        same_paper = np.bind_assertion(deepcopy(raw), segment, lookup, sources, [])
+        assert other_paper["assertion_id"] != same_paper["assertion_id"]
+        foreign_errors = []
+        foreign = np.bind_assertion(deepcopy(raw), segment, lookup2, sources, foreign_errors)
+        np.audit_assertions([foreign], lookup2)
+        assert any(item.get("code") == "unresolvable_anchor" for item in foreign_errors)
+        assert "unresolvable_anchor" in foreign["review_flags"] and not np.eligible_for_trig(foreign)
+        cell_raw, cell_segment, cell_lookup, cell_sources = nano_fixture()
+        cell_lookup["c1"]["table_matrix"] = [["Metric", "Value"], ["GLUE", "80.5%"]]
+        cell_raw["evidence"][0]["cell"] = {"row": 1, "col": 1}
+        valid_cell = np.bind_assertion(cell_raw, cell_segment, cell_lookup, cell_sources, [])
+        np.audit_assertions([valid_cell], cell_lookup)
+        assert valid_cell["quality"]["anchor_resolvable"] and np.eligible_for_trig(valid_cell)
+        bad_raw = deepcopy(cell_raw); bad_raw["evidence"][0]["cell"] = {"row": 9, "col": 1}
+        invalid_cell = np.bind_assertion(bad_raw, cell_segment, cell_lookup, cell_sources, [])
+        np.audit_assertions([invalid_cell], cell_lookup)
+        assert "unverified_cell" in invalid_cell["review_flags"]
+        assert not invalid_cell["quality"]["anchor_resolvable"] and not np.eligible_for_trig(invalid_cell)
+
     @register("dedup_and_trig_withholding")
     def test_trig_and_dedup(root: Path) -> None:
         raw, segment, lookup, sources = nano_fixture()
@@ -361,9 +426,17 @@ def main() -> int:
         unsupported_raw = deepcopy(raw)
         unsupported_raw.update(statement="BERT achieved 99.9% on GLUE.", object={"text": "99.9% on GLUE"}, evidence_type="unsupported", evidence=[])
         unsupported = np.bind_assertion(unsupported_raw, segment, lookup, sources, [])
-        np.audit_assertions([supported, unsupported], lookup)
-        trig = np.trig_document({"assertions": [supported, unsupported]}, "2026-01-01T00:00:00+00:00")
+        indirect_raw = deepcopy(raw); indirect_raw["evidence_type"] = "indirect"
+        indirect = np.bind_assertion(indirect_raw, segment, lookup, sources, [])
+        np.audit_assertions([supported, unsupported, indirect], lookup)
+        assert "indirect_without_chain" in indirect["review_flags"] and not np.eligible_for_trig(indirect)
+        assert np.trig_document({"assertions": [indirect]}, "2026-01-01T00:00:00+00:00").count("a np:Nanopublication") == 0
+        tampered_id = deepcopy(supported); tampered_id["assertion_id"] = "np_tampered"
+        np.audit_assertions([tampered_id], lookup)
+        assert "assertion_id_mismatch" in tampered_id["review_flags"] and not np.eligible_for_trig(tampered_id)
+        trig = np.trig_document({"assertions": [supported, unsupported, indirect, tampered_id]}, "2026-01-01T00:00:00+00:00")
         assert trig.count("a np:Nanopublication") == 1 and unsupported["assertion_id"] not in trig
+        assert "np_tampered" not in trig
         assert all(token in trig for token in (":head>", ":assertion>", ":provenance>", ":pubinfo>"))
         duplicate = np.bind_assertion(deepcopy(raw), segment, lookup, sources, [])
         unique, merged = np.deduplicate([supported, duplicate])
@@ -373,9 +446,77 @@ def main() -> int:
         unique, _ = np.deduplicate([supported, other])
         assert len(unique) == 2
 
+    def task_fixture(root: Path, label: str, contract: dict, patch: dict, evidence: list[dict],
+                     units: list[dict] | None = None, negative: list[dict] | None = None,
+                     with_pdf_source: bool = False) -> tuple[Path, dict, dict]:
+        case = {"case_id": label, "task": "Answer the question and translate the evidence.", "output_contract": contract}
+        output = root / (label + "_output"); work = root / (label + "_work")
+        result = initial_result(case)
+        result["document"] = {"source_pdf": "synthetic.pdf", "pages": [{"page": 1}]}
+        result["input"] = {"encrypted": False}
+        result["artifacts"] = {"run_id": "run_" + label.replace("-", "_"), "source_fingerprint": "sha256:synthetic"}
+        if with_pdf_source:
+            result["sources"] = [{"page": 1, "block_id": "p1_b001", "artifact": "document_synthetic.json", "source_tool": "synthetic"}]
+        write_json(output / "result.json", result)
+        candidate = {"candidate_id": "c1", "paper_id": "paper1", "page": 1, "block_id": "p1_b001",
+                     "bbox": [1, 2, 3, 4], "source_tool": "synthetic", "source_artifact": "document_synthetic.json",
+                     "table_id": None, "table_matrix": None, "text": "Synthetic evidence supports the conclusion."}
+        write_json(work / "nanopub" / "candidates.json", {"run_id": result["artifacts"]["run_id"], "source_fingerprint": "sha256:synthetic",
+                                                            "candidates": [], "sources": []})
+        write_json(work / "nanopub" / "task_evidence.json", {"run_id": result["artifacts"]["run_id"], "source_fingerprint": "sha256:synthetic",
+                                                              "candidates": [candidate]})
+        write_json(work / "nanopub" / "plan.json", {"run_id": result["artifacts"]["run_id"], "source_fingerprint": "sha256:synthetic",
+                                                       "nanopublication_required": False, "plan": {"required_scope_uncovered": False}})
+        write_json(work / "task_completion.json", {"run_id": result["artifacts"]["run_id"], "source_fingerprint": "sha256:synthetic",
+                                                    "result_patch": patch, "evidence": evidence,
+                                                    "translation_units": units or [], "negative_results": negative or [], "unresolved": []})
+        case_path = root / (label + "_case.json"); write_json(case_path, case)
+        assert np.command_task_complete(argparse.Namespace(case=str(case_path), output=str(output), work=str(work),
+                                                            task=str(root / "unused_task.md"))) == 0
+        return output, load_json(output / "result.json"), load_json(output / "task_completion.json")
+
+    @register("direct_contract_answers_translation_and_negative_results")
+    def test_task_completion(root: Path) -> None:
+        contract = {"type": "object", "properties": {
+            "answer": {"type": "string"}, "translation": {"type": "string"}, "required_only": {"type": "string"},
+            "nested": {"type": "object", "properties": {"answer": {"type": "string"}, "evidence": {"type": "array"}},
+                       "required": ["answer", "evidence"], "additionalProperties": False}},
+            "required": ["answer", "translation", "required_only", "nested"]}
+        patch = {"answer": "Synthetic conclusion", "translation": "合成证据支持结论。", "required_only": "Retained required-only field",
+                 "nested": {"answer": "Nested synthetic conclusion", "evidence": [{"$evidence_ref": "b4", "fields": ["quote", "page", "block_id"]}]}}
+        evidence = [{"binding_id": f"b{index}", "candidate_id": "c1", "quote": "Synthetic evidence supports the conclusion.",
+                     "field_paths": [path]} for index, path in enumerate((["answer"], ["translation"], ["required_only"], ["nested", "answer"]), 1)]
+        evidence[-1]["field_paths"].append(["nested", "evidence"])
+        units = [{"binding_id": "b2", "field_path": ["translation"], "translated_text": "合成证据支持结论。", "status": "translated"}]
+        output, result, record = task_fixture(root, "task-valid", contract, patch, evidence, units)
+        assert result["status"] == "success" and record["complete"], record
+        assert result["nested"]["evidence"][0]["page"] == 1 and result["nested"]["evidence"][0]["block_id"] == "p1_b001"
+        untranslated_patch = deepcopy(patch); untranslated_patch["translation"] = "[UNTRANSLATED] Synthetic evidence supports the conclusion."
+        untranslated_units = [{"binding_id": "b2", "field_path": ["translation"], "translated_text": "[UNTRANSLATED]",
+                               "status": "untranslated", "reason": "Synthetic forced unfinished translation."}]
+        _, partial, partial_record = task_fixture(root, "task-untranslated", contract, untranslated_patch, evidence, untranslated_units)
+        assert partial["status"] == "partial" and not partial_record["complete"] and partial_record["translation_errors"]
+        negative_contract = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
+        valid_negative = [{"field_path": ["answer"], "status": "not_reported", "reason": "Synthetic source has no requested value.",
+                           "searched_scope": {"candidate_ids": ["c1"], "pages": [1]}}]
+        _, negative_result, negative_record = task_fixture(root, "task-negative-valid", negative_contract, {"answer": ""}, [],
+                                                            negative=valid_negative, with_pdf_source=True)
+        assert negative_result["status"] == "success" and negative_record["complete"]
+        undetermined_negative = [{"field_path": ["answer"], "status": "cannot_determine",
+                                  "reason": "Synthetic evidence is insufficient to decide.", "searched_scope": {"candidate_ids": ["c1"], "pages": [1]}}]
+        _, undetermined_result, undetermined_record = task_fixture(root, "task-negative-undetermined", negative_contract,
+                                                                    {"answer": ""}, [], negative=undetermined_negative, with_pdf_source=True)
+        assert undetermined_result["status"] == "partial" and not undetermined_record["complete"]
+        assert ["answer"] in undetermined_record["unresolved_fields"]
+        invalid_negative = [{"field_path": ["answer"], "status": "not_reported", "reason": "Synthetic unsupported absence.", "searched_scope": {}}]
+        _, bad_negative, bad_record = task_fixture(root, "task-negative-bad", negative_contract, {"answer": ""}, [],
+                                                    negative=invalid_negative, with_pdf_source=True)
+        assert bad_negative["status"] == "partial" and not bad_record["complete"]
+        assert any(item.get("code") == "negative_search_scope_empty" for item in bad_record["binding_errors"])
+
     @register("batch_limits_and_partial_lifecycle")
     def test_nano_lifecycle(root: Path) -> None:
-        for invalid in ((0, 6000, 40), (9, 6000, 40), (16, 6000, 40), (8, 6001, 40), (8, 6000, 41), (8, 99, 40)):
+        for invalid in ((0, 6000, 32), (9, 6000, 32), (16, 6000, 32), (8, 6001, 32), (8, 6000, 33), (8, 99, 32)):
             args = argparse.Namespace(batch_size=invalid[0], max_batch_chars=invalid[1], max_batches=invalid[2])
             try:
                 np.command_plan(args)
@@ -384,22 +525,118 @@ def main() -> int:
                 pass
         input_dir = root / "nano_lifecycle_input"
         make_basic(input_dir / "synthetic.pdf")
-        case = {"case_id": "nano-lifecycle", "pdf_path": "synthetic.pdf", "output_contract": {"assertions": {"type": "array"}}}
+        case = {"case_id": "nano-lifecycle", "pdf_path": "synthetic.pdf", "output_contract": {"assertions": {"type": "array"}, "answer": {"type": "string"}}}
         run_parser(root, "nano_lifecycle", case)
         case_path = input_dir / "case.json"
         extracted = root / "nano_lifecycle_output"
         output = root / "nano_output"
         work = root / "nano_work"
-        assert np.command_prepare(argparse.Namespace(case=str(case_path), extracted_dir=str(extracted), output=str(output), work=str(work))) == 0
-        plan_args = argparse.Namespace(case=str(case_path), output=str(output), work=str(work), batch_size=8, max_batch_chars=6000,
-                                       max_batches=40, seconds_per_segment=15.0, elapsed_seconds=0.0, budget_seconds=840.0)
+        assert np.command_prepare(argparse.Namespace(case=str(case_path), task=str(input_dir / "task.md"), extracted_dir=str(extracted), output=str(output), work=str(work))) == 0
+        prepared = load_json(output / "result.json")
+        sentinel = "Synthetic preservation sentinel; not a research answer."
+        prepared["answer"] = sentinel
+        prepared["field_notes"]["answer"] = "Synthetic preservation test; evidence binding is deliberately absent."
+        write_json(output / "result.json", prepared)
+        original_run_id = prepared["artifacts"]["run_id"]
+        plan_args = argparse.Namespace(case=str(case_path), task=str(input_dir / "task.md"), output=str(output), work=str(work), batch_size=8, max_batch_chars=6000,
+                                       max_batches=32, seconds_per_segment=15.0, elapsed_seconds=0.0, budget_seconds=360.0)
         assert np.command_plan(plan_args) == 0
+        assert load_json(output / "result.json")["answer"] == sentinel
         assert np.command_merge(argparse.Namespace(case=str(case_path), output=str(output), work=str(work), source_review=None)) == 0
         result = load_json(output / "result.json")
+        assert result["answer"] == sentinel and result["artifacts"]["run_id"] == original_run_id
+        assert result["input"]["pdf_paths"] and result["document"]["source_pdf"].endswith("synthetic.pdf")
         assert result["status"] in {"partial", "cannot_determine"} and not result["assertions"] and result["uncertainty"]
         assert (output / "run_manifest.json").is_file() and (output / "nanopubs.trig").is_file()
         verification = load_json(output / "verification.json")
         assert verification["partial_reasons"] and not verification["valid"]
+
+    @register("positive_answer_nanopub_trig_and_verification_lifecycle")
+    def test_positive_lifecycle(root: Path) -> None:
+        input_dir = root / "positive_input"; make_basic(input_dir / "synthetic.pdf")
+        case = {"case_id": "positive-lifecycle", "pdf_path": "synthetic.pdf",
+                "output_contract": {"assertions": {"type": "array"}, "answer": {"type": "string"}}}
+        run_parser(root, "positive", case)
+        case_path = input_dir / "case.json"; task_path = input_dir / "task.md"
+        extracted = root / "positive_output"; output = root / "positive_final"; work = root / "positive_work"
+        common = {"case": str(case_path), "task": str(task_path), "output": str(output), "work": str(work)}
+        assert np.command_prepare(argparse.Namespace(**common, extracted_dir=str(extracted))) == 0
+        prepared = load_json(output / "result.json")
+        run_id = prepared["artifacts"]["run_id"]; fingerprint = prepared["artifacts"]["source_fingerprint"]
+        write_json(work / "task_scope.json", {"run_id": run_id, "source_fingerprint": fingerprint,
+                                               "task_quote": "Synthetic regression only.", "required_candidate_ids": [],
+                                               "required_pages": [], "nanopublication_required": True})
+        assert np.command_plan(argparse.Namespace(**common, batch_size=8, max_batch_chars=6000, max_batches=32,
+                                                   seconds_per_segment=15.0, elapsed_seconds=120.0, budget_seconds=360.0)) == 0
+        budget = load_json(output / "budget_plan.json")
+        assert budget["elapsed_before_plan_s"] == 120.0 and budget["projected_total_s"] == 30.0
+        task_candidates = load_json(work / "nanopub" / "task_evidence.json")["candidates"]
+        quote = "In synthetic tests, LEFT_ALPHA improves RIGHT_OMEGA by 20%."
+        direct = next(item for item in task_candidates if np.aligned_quote(item["text"], quote)[0] is not None)
+        write_json(work / "task_completion.json", {
+            "run_id": run_id, "source_fingerprint": fingerprint, "result_patch": {"answer": quote},
+            "evidence": [{"binding_id": "answer1", "candidate_id": direct["candidate_id"], "quote": quote,
+                          "field_paths": [["answer"]]}], "translation_units": [], "negative_results": [], "unresolved": []})
+        assert np.command_task_complete(argparse.Namespace(**common)) == 0
+        before_merge = load_json(output / "result.json")
+        assert before_merge["answer"] == quote and before_merge["artifacts"]["task_completion"]["complete"]
+        reviewed = load_json(output / "sources.json")
+        author = next(item for item in reviewed["sources"][0]["authors"] if item.get("raw_text") == "Alice Example")
+        author["name"] = "Alice Example"
+        write_json(work / "source_review.json", {"run_id": run_id, "source_fingerprint": fingerprint, **reviewed})
+        assertion_template = {
+            "statement": quote, "subject": {"text": "LEFT_ALPHA", "type": None, "identifier": None},
+            "predicate": "improves", "object": {"text": "RIGHT_OMEGA by 20%", "type": None, "identifier": None},
+            "qualifiers": {"conditions": ["synthetic tests"], "scope": None, "modality": None,
+                            "polarity": "positive", "temporality": None}, "evidence_type": "direct", "inference_chain": []}
+        for batch_path in sorted((work / "nanopub" / "batches").glob("batch_*.json")):
+            batch = load_json(batch_path); results = []
+            for segment in batch["segments"]:
+                candidate = next((item for item in segment["evidence_pool"] if np.aligned_quote(item["text"], quote)[0] is not None), None)
+                raw_assertions = []
+                if candidate is not None:
+                    raw_assertions = [{**deepcopy(assertion_template),
+                                       "evidence": [{"candidate_id": candidate["candidate_id"], "quote": quote}]}]
+                results.append({"seg_id": segment["seg_id"], "assertions": raw_assertions})
+            write_json(work / "nanopub" / "responses" / batch_path.name,
+                       {"run_id": run_id, "batch_id": batch.get("batch_id") or batch_path.stem, "results": results})
+        assert np.command_merge(argparse.Namespace(**common, source_review=work / "source_review.json")) == 0
+        merged = load_json(output / "result.json")
+        assert merged["answer"] == quote and len(merged["assertions"]) == 1, merged
+        assert merged["status"] == "success", merged["status_reason"]
+        assert merged["input"]["pdf_paths"] and merged["document"]["source_pdf"].endswith("synthetic.pdf")
+        assert np.command_task_complete(argparse.Namespace(**common)) == 0
+        assert np.command_verify(argparse.Namespace(**common)) == 0
+        verification = load_json(output / "verification.json")
+        assert verification["valid"] and verification["task_completion"]["complete"]
+        assert all(verification["deterministic_exports"].values())
+        assert (output / "nanopubs.trig").read_text(encoding="utf-8").count("a np:Nanopublication") == 1
+        bad_output = root / "positive_tampered_binding"; shutil.copytree(output, bad_output)
+        tampered = load_json(bad_output / "result.json")
+        tampered["artifacts"]["task_completion"]["bindings"][0]["page"] = 99
+        write_json(bad_output / "result.json", tampered)
+        assert np.command_verify(argparse.Namespace(**{**common, "output": str(bad_output)})) == 1
+        bad_verification = load_json(bad_output / "verification.json")
+        assert not bad_verification["valid"] and not bad_verification["deterministic_exports"]["task_evidence_valid"]
+        cannot_output = root / "positive_cannot_output"; cannot_work = root / "positive_cannot_work"
+        shutil.copytree(output, cannot_output); shutil.copytree(work, cannot_work)
+        cannot_result = load_json(cannot_output / "result.json")
+        cannot_result["status"] = "cannot_determine"; cannot_result["status_reason"] = "Synthetic terminal-status guard."
+        write_json(cannot_output / "result.json", cannot_result)
+        cannot_plan = load_json(cannot_work / "nanopub" / "plan.json")
+        cannot_plan["nanopublication_required"] = False
+        write_json(cannot_work / "nanopub" / "plan.json", cannot_plan)
+        cannot_common = {**common, "output": str(cannot_output), "work": str(cannot_work)}
+        assert np.command_verify(argparse.Namespace(**cannot_common)) == 1
+        assert load_json(cannot_output / "result.json")["status"] == "cannot_determine"
+        assert not load_json(cannot_output / "verification.json")["valid"]
+        write_json(work / "nanopub" / "responses" / "stale_run.json",
+                   {"run_id": "run_other", "batch_id": "stale", "results": []})
+        try:
+            np.command_merge(argparse.Namespace(**common, source_review=work / "source_review.json"))
+            raise AssertionError("A response from another run must not be accepted.")
+        except ValueError as exc:
+            assert "current run_id" in str(exc)
 
     passed = []; failed = []
     # Keep synthetic fixtures if this sandbox denies recursive cleanup; never escalate permissions.
