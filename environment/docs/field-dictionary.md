@@ -1,86 +1,91 @@
 # 字段字典
 
-`case.json.output_contract` 始终优先。下表定义 `nanopubs.json` 与运行封套的稳定字段；合同字段名不同只改变映射，不删除证据链。JSON 使用 UTF-8；未知值用 `null` 或空数组，不使用 `N/A`、猜测日期或空字符串伪造已知值。
+`case.json.output_contract` 始终优先。所有 JSON 使用 UTF-8；未知值用 `null` 或空数组，并在 `uncertainty`/`field_notes` 中记录具体原因。不能用 `N/A`、猜测日期或空字符串伪造已知值。
 
-## 顶层结构
+## 1. 证据索引 `evidence_index.json`
 
-| 字段 | 类型/必填 | 含义与校验 |
+| 字段 | 含义与校验 |
+|---|---|
+| `schema_version` | 固定为 `evidence-index/v1`。 |
+| `case_id` | 必须与当前 `case.json` 完全一致，防止跨案例索引混用。 |
+| `documents[]` | 当前案例实际使用的论文；`paper_id` 唯一，`blocks[]` 为实际提取块。 |
+| `blocks[].block_id` | 论文内唯一，建议包含真实 PDF 页码，如 `p3_b002`。 |
+| `blocks[].page` | 从 1 开始的 PDF 页码，不是论文印刷页码。 |
+| `blocks[].text` | 实际连续原文块；引文回映射以它为唯一依据。 |
+| `blocks[].bbox` | 实际 PDF 点坐标 `[left,top,right,bottom]`；不可得为 `null`。 |
+| `blocks[].artifact/source_tool` | 实际提取文件和 PDF/OCR 工具。 |
+| `blocks[].table_id/matrix` | 表格标识与实际二维文本矩阵；没有表格时为 `null`。 |
+
+文档级来源字段与最终 `source` 一致，见第 4 节。只有实际计算才写 PDF SHA-256。
+
+## 2. 最终 `nanopubs.json`
+
+| 字段 | 类型/必填 | 含义 |
 |---|---|---|
 | `schema_version` | string/是 | 当前为 `nanopub-evidence/v1`。 |
-| `case_id` | 原输入类型/是 | 与 `case.json` 标识一致。 |
-| `generated_at` | ISO 8601 datetime/是 | 本次实际导出时间；不影响断言内容 ID。 |
-| `run_id` | string/是 | 当前抽取运行的随机标识；批次、响应、任务完成文件和 Nanopublication 必须一致。 |
-| `source_fingerprint` | string/是 | 当前输入文档及来源哈希的确定性指纹，阻止跨输入继承结果。 |
+| `case_id` | 原输入类型/是 | 与当前案例一致。 |
+| `generated_at` | ISO 8601 datetime/是 | 本次实际导出时间，不参与断言 ID。 |
 | `assertion_id_version` | string/是 | 当前为 `source-spo-qualifiers-evidence-anchors/v2`。 |
-| `assertions` | array/是 | 原子断言数组；不得用整段摘要替代单项。 |
-| `trig_export` | object/是 | 列明可导出和暂缓发布的断言 ID；不合格候选留在 JSON，不进入 TriG。 |
+| `assertions` | array/是 | 原子断言数组，不能用整段摘要代替。 |
+| `trig_export` | object/是 | `eligible`、`withheld` 和导出策略；所有未决记录仍留在 JSON。 |
 
-## 断言对象
+## 3. 断言对象
 
 | 字段 | 类型/必填 | 含义与校验 |
 |---|---|---|
-| `assertion_id` | string/是 | `np_` + SHA-256 前 12 位。哈希输入含规范化 SPO、结构化限定词、限定/数值线索、来源 `paper_id`/PDF SHA-256/版本、排序证据引文及实际锚点；同一来源身份、内容与证据下重复计算保持一致。 |
-| `identity_version` | string/是 | 记录上述 v2 身份规则；缺省或旧版本在审计中标记 `assertion_id_mismatch`。 |
-| `statement` | string/是 | 可独立判断真假的自包含断言，保留必要条件与限定；超过 300 字符或换行超过一次标 `not_atomic`。 |
-| `subject` | object/是 | `text` 为明确的实体/变量/研究对象；`type`、`identifier` 仅在有依据时填写。 |
-| `predicate` | enum/是 | 必须属于 `config/relation_vocab.json`；方向与证据一致。 |
-| `relation_uri` | URI/是（词表内） | 标准 RDF/SKOS/CITO URI 或自定义命名空间 URI。 |
-| `object` | object/是 | 同 `subject`；定量断言的 `text` 含数值、单位与指标所需信息。 |
-| `qualifiers` | object/是 | 含 `conditions[]`、`scope`、`modality`、`polarity`、`temporality`；不能用来藏匿应拆分的另一结果。 |
+| `assertion_id` | string/是 | `np_` + SHA-256 前 12 位；由最终脚本重算，草稿 ID 不被信任。 |
+| `assertion_id_version` | string/是 | 记录身份规则版本。 |
+| `statement` | string/是 | 可独立判断真假的自包含断言，保留必要条件和限定；超过 300 字符或换行超过一次标 `not_atomic`。 |
+| `subject` | object/是 | `text` 为明确实体、变量或研究对象；`type`、`identifier` 只有有依据时填写，允许 `null`。 |
+| `predicate` | enum/是 | 必须属于 `environment/config/relation_vocab.json`，方向与证据一致。 |
+| `relation_uri` | URI/是 | 由脚本从受控词表解析的标准 URI 或自定义命名空间 URI。 |
+| `object` | object/是 | 同 `subject`；定量断言的 `text` 包含必要数值、单位、指标和比较信息。 |
+| `qualifiers` | object/是 | `conditions[]`、`scope`、`modality`、`polarity`、`temporality`；参与 ID，不用于藏匿另一独立结果。 |
 | `evidence_type` | enum/是 | `direct`、`indirect`、`multi_source`、`conflicting`、`unsupported`。 |
-| `evidence` | array/是 | 除 `unsupported` 外至少一个证据片段；跨图表/页时允许多片段，不拼接成虚假连续引文。 |
-| `source` | object/是 | 完整论文来源，字段见下表；每个断言重复携带以避免丢失上下文。 |
-| `confidence` | enum/是 | `high`、`medium`、`low`、`unsupported`，仅表示证据对齐质量。 |
-| `confidence_basis` | array/是 | 至少含证据类型、实体/数字覆盖、限定保留、锚点与引文、原子性判据的实际通过状态。 |
-| `inference_chain` | array/是 | `indirect` 必填非空；`direct` 可为空。不得把推论写成原文观察。 |
-| `provenance` | object/是 | 含来源段 `seg_id`、章节和抽取 artifact。 |
-| `review_flags` | array/是 | 实际命中的受控机械标签。无标签不代表语义已被独立验证。 |
-| `quality` | object/是 | `atomic`、`evidence_sufficient`、`evidence_minimal`、`anchor_resolvable`、`fields_complete`、`controlled_relation`、`requires_manual_review` 布尔值。 |
+| `evidence` | array/是 | 除 `unsupported` 外至少一个片段；`multi_source` 至少两个；每个片段独立定位。 |
+| `source` | object/单论文 | 当前论文完整来源。 |
+| `sources` | array/是 | 该断言涉及的去重论文来源；跨论文共同支撑时保留多个。 |
+| `confidence` | enum/是 | `high`、`medium`、`low`、`unsupported`，只表示硬证据对齐状态。 |
+| `confidence_basis` | array/是 | 包含 `criterion`、`passed`、`detail`，明确不构成科学真实性校准。 |
+| `inference_chain` | array/是 | `indirect` 必填非空；`direct` 可为空。 |
+| `flags` | array/是 | 实际硬检查标记；有标记的断言不进入 TriG。 |
+| `quality` | object/是 | `atomic`、`evidence_sufficient`、`evidence_minimal`、`anchor_resolvable`、`fields_complete`、`controlled_relation`、`requires_manual_review`。 |
 
-## 证据片段
+硬标记包括 `missing_required_field`、`relation_not_controlled`、`unresolvable_anchor`、`quote_mismatch`、`unverified_cell`、`cell_quote_mismatch`、`indirect_without_chain`、`evidence_type_mismatch`、`not_atomic`、`not_minimal`、`duplicate_assertion_id`、`unsupported` 和 `conflicting`。脚本没有检查不等于语义已经独立验证。
 
-| 字段 | 类型/必填 | 含义与校验 |
-|---|---|---|
-| `evidence_id` | string/是 | `ev_` + 对候选 ID 和实际引文的内容哈希。 |
-| `candidate_id` | string/是 | 只能来自该批提供的证据池；由脚本解析。 |
-| `quote` | string/除 unsupported 外必填 | 候选原文最小充分子串。排版空白与断词按映射回原始文本；模糊匹配不合格。 |
-| `page` | integer/可定位时必填 | PDF 从一开始的页码，不是论文印刷页码。 |
-| `block_id` | string/可定位时必填 | 对应 evidence JSONL 和结构化文档的真实块。 |
-| `bbox` | number[4]/可空 | PDF 点坐标 `[left,top,right,bottom]`，左上角原点。 |
-| `source_tool` | string/可空 | 实际的 `pymupdf`、`pdftotext-bbox`、OCR 工具等。 |
-| `artifact` | string/是 | 来源结构化 JSON 文件名。 |
-| `table_id` | string/表格适用 | 表格锚点；与 `block_id` 可相同。 |
-| `cell` | object/单元格适用 | 零基 `row`、`col`；合并单元格另需检查 spans。 |
-| `quote_verification` | string/是 | 记录原始子串映射成功或 `quote_mismatch`。 |
-| `anchor_error` | string/可空 | 记录跨论文候选、单元格越界/不一致等实际锚点错误；致命错误使 `quality.anchor_resolvable=false` 并阻断 TriG。 |
-
-## 来源对象
+## 4. 证据片段
 
 | 字段 | 类型/必填 | 含义与校验 |
 |---|---|---|
-| `paper_id` | string/是 | 基于来源路径与题名内容生成的内部 ID，不冒充外部标识。 |
-| `title` | string/可空 | 论文题名；须可从原文或元数据回溯。 |
-| `authors` | array/可空 | 每项含 `name`、`raw_text`、`orcid`、`affiliation`。初始几何候选需人工审阅；空数组不等于论文无作者。 |
-| `journal`、`volume`、`pages` | 可空 | 原文或可信来源明确报告才填写。 |
-| `year` | integer/可空 | 由实际元数据或文本得到；不依据 arXiv 编号反推。 |
-| `version` | object/是 | `label`、`type`、`date`；预印本版本只有出现明确标记时填写。 |
-| `identifiers` | object/是 | `doi`、`arxiv`、`pmid`、`orcid[]`；未发现为 `null`/空数组。 |
-| `data_sources` | array/是 | 相关数据集/代码标识及其锚点；未发现为空并保留边界说明。 |
-| `provenance` | object/是 | 抽取 artifact、实际源 PDF、可得时 SHA-256、元数据方法。 |
-| `uncertainty` | array/是 | 具体缺失字段和原因；下游不得忽略。 |
+| `evidence_id` | string/是 | 对论文、块、规范化引文和单元格的内容哈希。 |
+| `candidate_id` | string/是 | 由当前 `paper_id + block_id` 确定性生成。 |
+| `paper_id` | string/是 | 当前证据索引中的论文；单论文草稿可省略，由脚本补全。 |
+| `block_id` | string/是 | 当前证据索引中的实际块。 |
+| `quote` | string/除 unsupported 外必填 | 原文最小充分子串；允许排版空白和断行连字映射，不允许语义近似替换。 |
+| `normalized_quote` | string/是 | 用于长度、ID 和复核的排版归一化引文。 |
+| `page`、`bbox`、`artifact`、`source_tool`、`table_id` | 可空 | 只能由最终脚本从索引复制，不能由草稿自行填写。 |
+| `cell` | object/表格适用 | 零基 `row`、`col`；脚本检查矩阵边界和单元格文本。 |
+| `raw_offsets` | object/可空 | 引文在原始块文本中的起止偏移；失败为 `null`。 |
+| `normalization` | string/可空 | 实际使用的空白折叠或断行连字映射。 |
 
-## 运行封套与直接任务完成
+## 5. 来源对象
 
-`result.json` 还需 `status`、`status_reason`、`input`、`document`、`sources[]`、`uncertainty[]`、`conflicts[]`、`field_notes`、`change_records[]`、`metrics`、`artifacts`。每个 `change_records` 项含实际 `step/detail/time`。`sources` 是证据片段去重集合，完整 claim→evidence→paper 链保存在 `evidence_map.json`。`metrics.model_requests` 只有取得真实使用记录时才是整数，否则为 `null`。
+| 字段 | 含义 |
+|---|---|
+| `paper_id` | 基于当前材料生成的内部 ID，不冒充外部标识。 |
+| `title` | 原文或元数据明确给出的题名；未发现为 `null`。 |
+| `authors` | 每项含 `name`、`raw_text`、`orcid`、`affiliation`；空数组不表示论文无作者。 |
+| `year` | 只有实际元数据或原文明确报告才填写。 |
+| `version` | `label`、`type`、`date`；没有明确版本证据时为 `null`。 |
+| `identifiers` | `doi`、`arxiv`、`pmid`、`orcid[]`；不依据编号模式反推未知信息。 |
+| `data_sources` | 实际发现的数据集、代码或补充材料及其定位；未发现为空。 |
+| `provenance` | `artifact`、`source_pdf`、`sha256`、`metadata_method`。 |
+| `uncertainty` | 具体缺失字段及原因，下游不得忽略。 |
 
-`task_completion.json` 与 `result.artifacts.task_completion` 保存本例 `output_contract` 的直接字段完成情况：
+## 6. 运行封套 `result.json`
 
-- `bindings[]`：每个绑定含 `binding_id`、覆盖的 `field_paths[]`、实际候选、引文、页/块/bbox 和回映射状态；嵌套路径用字符串与数组下标组成。
-- `reference_checks[]`：`$evidence_ref` 等占位符展开后的路径与期望对象，最终 verify 会重新比较，发现改写即失败。
-- `translation_units[]`：源证据绑定、目标字段路径和实际译文；`[UNTRANSLATED]` 或 `status=untranslated` 必须有原因并保持 `partial`。
-- `negative_results[]`：`not_reported` 必须给出实际候选/页码检索范围；`not_applicable`、`cannot_determine` 必须说明理由，目标值保持为空。`cannot_determine` 同时进入 `unresolved_fields`，最终状态保持 `partial`。
-- `missing_fields`、`unbound_fields`、`unresolved_fields`、`translation_errors`、`binding_errors`、`reference_errors`：由持久化结果重新计算，不能由模型写一个 `complete=true` 覆盖。
+除原合同字段外，保留 `status`、`status_reason`、`input`、`document`、`sources[]`、`uncertainty[]`、`conflicts[]`、`field_notes{}`、`change_records[]`、`metrics{}` 和 `artifacts{}`。
 
-`contract_validation.json` 只验证原合同结构与显式空值说明。`verification.json` 进一步检查任务证据、当前运行、断言质量和 TriG/JSON 一致性；只有这些检查与 `result.status=success` 一致时，才可把结果称为完整成功。
+最终脚本只更新合同中已有的 `assertions`/`nanopublications`/`nanopubs`/`claims`、`triples` 或 `knowledgegraph` 字段，合并证据来源并追加真实变更记录，不重置直接答案、翻译或嵌套字段。合同字段全部存在、直接必填字段非空或有对应 `field_notes`、类型和嵌套必填项通过、且断言无硬标记时才可为 `success`；否则保持 `partial` 或原 `refused`。
 
-置信度规则：`high` 要求直接/多源证据、无机械标记且实体数字覆盖通过；`medium` 用于直接证据的可审查缺口或有完整链的间接证据；`low` 用于致命锚点/字段问题、方向疑点、冲突或弱间接链；`unsupported` 仅用于未被材料支撑的候选断言。此等级不是统计校准概率。
+`verification.json` 记录合同错误、直接字段保持错误、断言标记和重复 ID。合成测试只证明这些确定性行为，不证明固定案例的科学内容正确。

@@ -1,1 +1,166 @@
-{"example_only":true,"notice":"Illustrative synthetic-data output; not a fixed case, prepared answer, or measured benchmark result.","schema_version":"nanopub-evidence/v1","case_id":"illustrative-synthetic-001","assertions":[{"assertion_id":"np_ILLUSTRATIVE","statement":"Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition in the synthetic corpus.","subject":{"text":"Method S","type":"method","identifier":null},"predicate":"reduces","relation_uri":"https://w3id.org/nanopub-evidence-kit/relation/reduces","object":{"text":"error from 8.0% to 5.0%","type":"measurement_change","identifier":null},"qualifiers":{"conditions":["frozen-baseline condition"],"scope":"synthetic corpus","modality":null,"polarity":"positive","temporality":null},"evidence_type":"direct","evidence":[{"evidence_id":"ev_ILLUSTRATIVE","candidate_id":"illustrative_candidate","quote":"In the synthetic corpus, Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition.","page":1,"block_id":"p1_b004","bbox":[50.0,150.0,545.0,175.0],"source_tool":"synthetic-example","artifact":"document_synthetic.json","table_id":null,"cell":null}],"source":{"paper_id":"src_ILLUSTRATIVE","title":"Synthetic Nanopublication Study","authors":[{"name":"A. Example","orcid":null}],"year":null,"version":{"label":null,"type":null,"date":null},"identifiers":{"doi":null,"arxiv":null,"pmid":null,"orcid":[]},"provenance":{"artifact":"document_synthetic.json"}},"confidence":"high","confidence_basis":[{"criterion":"illustration","passed":true,"detail":"Synthetic example only; no real validation was performed."}],"inference_chain":[],"provenance":{"seg_id":"illustrative_segment","source_artifact":"document_synthetic.json"},"review_flags":[],"quality":{"atomic":true,"evidence_sufficient":true,"evidence_minimal":true,"anchor_resolvable":true,"fields_complete":true,"controlled_relation":true,"requires_manual_review":false}}]}
+{
+  "example_only": true,
+  "notice": "Synthetic CLI output; not a fixed case, prepared answer, or measured benchmark result.",
+  "schema_version": "nanopub-evidence/v1",
+  "case_id": "synthetic-case",
+  "generated_at": "2026-12-10T10:02:29Z",
+  "assertion_id_version": "source-spo-qualifiers-evidence-anchors/v2",
+  "assertions": [
+    {
+      "statement": "Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition in the synthetic corpus.",
+      "subject": {
+        "text": "Method S",
+        "type": null,
+        "identifier": null
+      },
+      "predicate": "reduces",
+      "object": {
+        "text": "error from 8.0% to 5.0%",
+        "type": null,
+        "identifier": null
+      },
+      "qualifiers": {
+        "conditions": [
+          "frozen-baseline condition"
+        ],
+        "scope": "synthetic corpus",
+        "modality": null,
+        "polarity": "positive",
+        "temporality": null
+      },
+      "evidence_type": "direct",
+      "inference_chain": [],
+      "relation_uri": "https://w3id.org/nanopub-evidence-kit/relation/reduces",
+      "evidence": [
+        {
+          "evidence_id": "ev_2716f0b471d7cf15",
+          "candidate_id": "cand_9fd1ea5d80ffc44d",
+          "paper_id": "src_synthetic",
+          "block_id": "p1_b004",
+          "quote": "In the synthetic corpus, Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition.",
+          "normalized_quote": "In the synthetic corpus, Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition.",
+          "flags": [],
+          "page": 1,
+          "bbox": [
+            50.0,
+            150.0,
+            545.0,
+            175.0
+          ],
+          "artifact": "document_synthetic.json",
+          "source_tool": "synthetic-example",
+          "table_id": null,
+          "raw_offsets": {
+            "start": 0,
+            "end": 102
+          },
+          "raw_quote": "In the synthetic corpus, Method S reduced error from 8.0% to 5.0% under the frozen-baseline condition.",
+          "normalization": "layout_whitespace"
+        }
+      ],
+      "source": {
+        "paper_id": "src_synthetic",
+        "title": "Synthetic Nanopublication Study",
+        "authors": [
+          {
+            "name": "A. Example",
+            "raw_text": "A. Example",
+            "orcid": null,
+            "affiliation": null
+          }
+        ],
+        "year": null,
+        "version": {
+          "label": null,
+          "type": null,
+          "date": null
+        },
+        "identifiers": {
+          "doi": null,
+          "arxiv": null,
+          "pmid": null,
+          "orcid": []
+        },
+        "data_sources": [],
+        "provenance": {
+          "artifact": "document_synthetic.json",
+          "source_pdf": "synthetic.pdf",
+          "sha256": null,
+          "metadata_method": "Synthetic fixture"
+        },
+        "uncertainty": [
+          {
+            "what": "source.year",
+            "why": "Not reported in the synthetic fixture."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "paper_id": "src_synthetic",
+          "title": "Synthetic Nanopublication Study",
+          "authors": [
+            {
+              "name": "A. Example",
+              "raw_text": "A. Example",
+              "orcid": null,
+              "affiliation": null
+            }
+          ],
+          "year": null,
+          "version": {
+            "label": null,
+            "type": null,
+            "date": null
+          },
+          "identifiers": {
+            "doi": null,
+            "arxiv": null,
+            "pmid": null,
+            "orcid": []
+          },
+          "data_sources": [],
+          "provenance": {
+            "artifact": "document_synthetic.json",
+            "source_pdf": "synthetic.pdf",
+            "sha256": null,
+            "metadata_method": "Synthetic fixture"
+          },
+          "uncertainty": [
+            {
+              "what": "source.year",
+              "why": "Not reported in the synthetic fixture."
+            }
+          ]
+        }
+      ],
+      "assertion_id": "np_6cce8150c2f1",
+      "assertion_id_version": "source-spo-qualifiers-evidence-anchors/v2",
+      "flags": [],
+      "confidence": "high",
+      "confidence_basis": [
+        {
+          "criterion": "hard_evidence_alignment",
+          "passed": true,
+          "detail": "controlled fields and resolved evidence anchors; no semantic accuracy claim."
+        }
+      ],
+      "quality": {
+        "atomic": true,
+        "evidence_sufficient": true,
+        "evidence_minimal": true,
+        "anchor_resolvable": true,
+        "fields_complete": true,
+        "controlled_relation": true,
+        "requires_manual_review": false
+      }
+    }
+  ],
+  "trig_export": {
+    "eligible": [
+      "np_6cce8150c2f1"
+    ],
+    "withheld": [],
+    "policy": "Only unflagged assertions with unique recomputed IDs are exported; all withheld assertions remain in JSON."
+  }
+}
