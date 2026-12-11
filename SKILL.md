@@ -1,5 +1,5 @@
 ---
-name: evidence-bound-nanopublication-hybrid
+name: evidence-bound-nanopublication
 description: Read real scientific PDFs, complete case-specific answers or translations, and always extract key conclusions into independently falsifiable atomic assertions with verbatim evidence, resolvable page/block/table anchors, source metadata, and machine-readable JSON/TriG. Use for Nanopublication generation, evidence-bound scientific QA, claim extraction, assertion verification, or structured scientific knowledge units. Do not use for general prose editing, unconstrained summarization, translation unrelated to a scientific source, or answers without source evidence.
 ---
 
@@ -56,7 +56,7 @@ OUTPUT=/app/output
       "version": {"label": null, "type": null, "date": null},
       "identifiers": {"doi": null, "arxiv": null, "pmid": null, "orcid": []},
       "data_sources": [],
-      "provenance": {"artifact": "actual-extraction.json", "source_pdf": "actual.pdf", "sha256": null, "metadata_method": "actual method", "title_block_id": null, "author_block_ids": [], "identifier_block_ids": [], "public_url": null, "retrieved_at": null},
+      "provenance": {"artifact": "actual-extraction.json", "source_pdf": "actual.pdf", "sha256": null, "metadata_method": "actual method"},
       "uncertainty": [],
       "blocks": [
         {
@@ -79,45 +79,12 @@ OUTPUT=/app/output
 
 ## 3. 先完成直接答案、翻译和异形字段
 
-根据当前证据块填写原合同字段，不能用 Nanopublication 草稿覆盖或清空它们。每个关键直接答案和译文在 `result.sources[]` 保留 `field_path` 数组、实际 `paper_id`、`block_id`、连续原文 `quote`、`page`、`artifact` 和必要的 bbox；最终脚本会回映射带 `field_path` 的绑定，但不会代替 Agent 检查字段覆盖。
+根据当前证据块填写原合同字段，不能用 Nanopublication 草稿覆盖或清空它们。
 
-同时写 `$OUTPUT/task_completion.json`，并把它加入 `result.artifacts`：
-
-```json
-{
-  "case_id": "<current case_id>",
-  "direct_fields": [
-    {
-      "field_path": ["payload", "answer"],
-      "status": "answered",
-      "bindings": [{"paper_id": "actual paper_id", "block_id": "actual block_id", "quote": "exact contiguous source substring"}]
-    }
-  ],
-  "translation_units": [
-    {
-      "field_path": ["translation"],
-      "source_block_ids": ["p2_b001", "p2_b002"],
-      "translated_text": "<exact unit text occurring in the target field>",
-      "status": "translated"
-    }
-  ],
-  "negative_results": [
-    {
-      "field_path": ["requested_value"],
-      "status": "not_reported",
-      "searched_scope": {"pages": [2, 3], "block_ids": ["p2_b001", "p3_b002"]},
-      "reason": "specific search result"
-    }
-  ],
-  "unresolved": []
-}
-```
-
-- 每个要求的直接字段都必须有完成状态或具体负向/未决状态；嵌套路径使用数组，不能用字段名字符串猜测层级。
-- 长翻译的 `translation_units` 按源文顺序覆盖全部指定源块，每段 `translated_text` 必须出现在目标字段中；保留术语、数值、否定、条件和段落内容，不以摘要代替翻译。
-- `not_reported` 还需在对应根字段的 `field_notes` 写结构化对象：`status`、`reason` 和非空 `searched_scope`。空检索范围无效；未报告不表示命题为假。`not_applicable` 需具体理由。
-- `pending`、`untranslated`、`unresolved`、`cannot_determine` 或非空 `unresolved[]` 均阻止 `success`。任意一段文字说明不能为必填空字段开脱。
-- 材料冲突进入 `conflicts[]`，同时保留双方定位，不静默选边。未知来源元数据记录不确定性，但不因此把已完成的直接答案误判为未完成。
+- 每个关键直接答案在 `result.sources[]` 中保留实际 `field_path`、`quote`、`page`、`block_id`、`artifact` 和必要的 bbox；译文保留对应原文块。
+- 长翻译逐源块核对，不能把只翻译摘要或首段当作全文完成。无法完成的单元明确标出并保留 `partial`。
+- 确未报告时，在相应 `field_notes` 写明 `not_reported`、已检索页码/块和理由；无法判断写 `cannot_determine` 及缺失证据。空字段没有解释时不能成功。
+- 材料冲突进入 `conflicts[]`，同时保留双方定位，不静默选边。
 
 ## 4. 从任务范围拆解关键断言
 
@@ -153,8 +120,6 @@ OUTPUT=/app/output
 
 表格证据可增加零基 `"cell":{"row":1,"col":2}`。不提供页码或 bbox，最终脚本会从当前索引写入。无可靠断言时保留空数组和具体未决原因，不为了数量补造。
 
-形成草稿后、运行脚本前，从原文向输出做一次语义复核：逐条检查主体与关系方向、因果/相关性、极性/模态、样本/条件/时间、指标/单位/比较对象及指代解析；逐证据片段检查删除后是否仍支撑完整断言，仅删除不必要内容。任务指定项和选定范围内的关键结论必须映射到断言、直接字段或有检索范围的负向/未决记录，不能靠引文回映射通过代替该审查。详细方法见 `environment/docs/methods.md`。
-
 ## 5. 确定性绑定、合同保持与 TriG 导出
 
 ```bash
@@ -166,7 +131,7 @@ python "$SKILL_DIR/environment/scripts/finalize_nanopubs.py" \
   --output "$OUTPUT"
 ```
 
-脚本只执行确定性工作：回映射引文、复制真实锚点、检查表格单元格和硬字段完整性、验证带 `field_path` 的直接答案/译文绑定、重算来源/条件/证据敏感 ID、保留直接字段、合并来源并生成 TriG。`direct/indirect` 空证据、缺推论链、冲突缺双方、无效空字段说明及直接绑定错误都会阻断成功；原 `refused/cannot_determine` 状态与原因保持不变。它不进行 PDF 解析、语义拆解或科学真实性评分，未提供 `field_path` 的字段覆盖仍由任务账本和 Agent 复核。
+脚本只执行确定性工作：回映射引文、复制真实锚点、检查表格单元格和硬字段完整性、重算来源/条件/证据敏感 ID、保留直接字段、合并来源并生成 TriG。它不进行 PDF 解析、语义拆解或科学真实性评分。
 
 退出码：
 
@@ -177,7 +142,6 @@ python "$SKILL_DIR/environment/scripts/finalize_nanopubs.py" \
 主要输出：
 
 - `result.json`：全部原合同字段、直接答案/译文、状态、来源、不确定性和变更记录；
-- `task_completion.json`：直接字段路径、译文单元、负向检索范围及未决项；
 - `nanopubs.json`：最终断言、来源、证据、置信度依据、质量状态及 eligible/withheld IDs；
 - `nanopubs.trig`：Head、Assertion、Provenance、Publication Info 四个命名图；
 - `evidence_map.json`、`sources.json`、`assertions.md`：可复核证据链与可读清单；
@@ -198,4 +162,4 @@ python "$SKILL_DIR/environment/scripts/finalize_nanopubs.py" \
 
 优先保证直接字段和任务指定范围。720 秒时停止扩展可选断言，最迟 780 秒完成一次最终脚本与人工复核，900 秒前结束。完整可复核的 `partial` 优于超时或删去不确定性的 `success`。
 
-最小合成调用见 `environment/examples/example_input.md` 和 `example_output.json`。20 条公开 QUOTE-ONLY 样例、历史复核与来源链位于 `environment/examples/public_assertions*` 和 `environment/benchmark/`，仅供开发复用，正式案例不得读取为答案。`environment/docs/limitations.md` 记录语义、OCR、ID 和签名边界；`environment/scripts/self_test.py` 只用于开发维护，不在正式案例运行。
+最小合成调用见 `environment/examples/example_input.md` 和 `example_output.json`。`environment/scripts/self_test.py` 只用于开发维护，不在正式案例运行。

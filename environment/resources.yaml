@@ -29,24 +29,3 @@ resources:
   - name: independent-packaged-resource-trial
     path: benchmark/fresh_context_trial.md
     description: Fresh-context positive, negative, and nearby non-trigger trial with explicit scope limits.
-  - name: hybrid-methods
-    path: docs/methods.md
-    description: Direct-task ledger, source-to-output semantic review and deterministic finalization methods.
-  - name: hybrid-limitations
-    path: docs/limitations.md
-    description: Semantic, OCR, identifier, TriG signing, development-evidence and maintenance limits.
-  - name: public-20-assertions
-    path: examples/public_assertions.json
-    description: Twenty sanitized public QUOTE-ONLY development assertions with current IDs and honest withheld flags.
-  - name: public-20-assertions-trig
-    path: examples/public_assertions_trig.txt
-    description: TriG text export for eligible public development assertions only.
-  - name: public-historical-annotations
-    path: benchmark/public_annotations.json
-    description: Historical Agent semantic reviews aligned by legacy IDs; not a new semantic review.
-  - name: public-source-records
-    path: benchmark/public_sources.json
-    description: Public paper URLs, retrieval records, logical paths and actual PDF SHA-256 values.
-  - name: public-benchmark-guide
-    path: benchmark/README.md
-    description: Public example strata, historical review scope, adverse findings and hybrid export counts.

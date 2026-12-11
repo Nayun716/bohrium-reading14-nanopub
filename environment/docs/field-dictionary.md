@@ -51,7 +51,7 @@
 | `flags` | array/是 | 实际硬检查标记；有标记的断言不进入 TriG。 |
 | `quality` | object/是 | `atomic`、`evidence_sufficient`、`evidence_minimal`、`anchor_resolvable`、`fields_complete`、`controlled_relation`、`requires_manual_review`。 |
 
-硬标记包括 `missing_required_field`、`missing_evidence`、`conflict_missing_side`、`relation_not_controlled`、`unresolvable_anchor`、`quote_mismatch`、`unverified_cell`、`cell_quote_mismatch`、`indirect_without_chain`、`evidence_type_mismatch`、`not_atomic`、`not_minimal`、`duplicate_assertion_id`、`unsupported` 和 `conflicting`。`direct/indirect` 必须有证据，`conflicting` 至少保留两个片段；只有无标记且 `quality.evidence_sufficient=true` 的断言进入 TriG。脚本没有检查不等于语义已经独立验证。
+硬标记包括 `missing_required_field`、`relation_not_controlled`、`unresolvable_anchor`、`quote_mismatch`、`unverified_cell`、`cell_quote_mismatch`、`indirect_without_chain`、`evidence_type_mismatch`、`not_atomic`、`not_minimal`、`duplicate_assertion_id`、`unsupported` 和 `conflicting`。脚本没有检查不等于语义已经独立验证。
 
 ## 4. 证据片段
 
@@ -79,17 +79,13 @@
 | `version` | `label`、`type`、`date`；没有明确版本证据时为 `null`。 |
 | `identifiers` | `doi`、`arxiv`、`pmid`、`orcid[]`；不依据编号模式反推未知信息。 |
 | `data_sources` | 实际发现的数据集、代码或补充材料及其定位；未发现为空。 |
-| `provenance` | `artifact`、逻辑相对 `source_pdf`、实际 `sha256`、`metadata_method`；有证据时增加 `title_block_id`、`author_block_ids`、`identifier_block_ids`、`public_url`、`retrieved_at`。 |
+| `provenance` | `artifact`、`source_pdf`、`sha256`、`metadata_method`。 |
 | `uncertainty` | 具体缺失字段及原因，下游不得忽略。 |
 
 ## 6. 运行封套 `result.json`
 
 除原合同字段外，保留 `status`、`status_reason`、`input`、`document`、`sources[]`、`uncertainty[]`、`conflicts[]`、`field_notes{}`、`change_records[]`、`metrics{}` 和 `artifacts{}`。
 
-最终脚本只更新合同中已有的 `assertions`/`nanopublications`/`nanopubs`/`claims`、`triples` 或 `knowledgegraph` 字段，合并证据来源并追加真实变更记录，不重置直接答案、翻译或嵌套字段。合同字段全部存在、类型和嵌套必填项通过、直接绑定及断言硬检查通过时才可为 `success`。
+最终脚本只更新合同中已有的 `assertions`/`nanopublications`/`nanopubs`/`claims`、`triples` 或 `knowledgegraph` 字段，合并证据来源并追加真实变更记录，不重置直接答案、翻译或嵌套字段。合同字段全部存在、直接必填字段非空或有对应 `field_notes`、类型和嵌套必填项通过、且断言无硬标记时才可为 `success`；否则保持 `partial` 或原 `refused`。
 
-必填空字段只能由结构化 `field_notes` 解释：`not_applicable` 需非空理由；`not_reported` 需理由及含非空 `pages`、`block_ids` 或 `candidate_ids` 的 `searched_scope`。任意字符串、`answered/translated` 空值、`pending/untranslated/unresolved/cannot_determine` 或空检索范围均不能豁免。原 `refused` 和 `cannot_determine` 状态及 `status_reason` 保持不变，不会被提升为成功。
-
-`task_completion.json` 记录 `direct_fields[].field_path/status/bindings`、按源块覆盖的 `translation_units[]`、`negative_results[]` 和 `unresolved[]`。`result.sources[]` 中带 `field_path` 的绑定由脚本解析当前字段并核验实际引文/锚点；未提供绑定的字段覆盖由 Agent 对账本负责，不能由脚本假定为完整。
-
-`verification.json` 记录合同错误、直接字段保持错误、`direct_field_bindings`、`direct_binding_errors`、断言标记和重复 ID。合成测试只证明这些确定性行为，不证明固定案例的科学内容正确。
+`verification.json` 记录合同错误、直接字段保持错误、断言标记和重复 ID。合成测试只证明这些确定性行为，不证明固定案例的科学内容正确。
