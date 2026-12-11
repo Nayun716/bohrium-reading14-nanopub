@@ -1,0 +1,395 @@
+@prefix np: <http://www.nanopub.org/ns#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ev: <urn:nanopub:evidence:> .
+
+<urn:nanopub:np_0d4d2bcd8319#Head> {
+  <urn:nanopub:np_0d4d2bcd8319> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_0d4d2bcd8319#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_0d4d2bcd8319#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_0d4d2bcd8319#PublicationInfo> .
+}
+
+<urn:nanopub:np_0d4d2bcd8319#Assertion> {
+  "Computational intractability of molecular simulation" <https://w3id.org/nanopub-evidence-kit/relation/causes> "High difficulty of the physical interaction approach even for moderate-sized proteins" .
+}
+
+<urn:nanopub:np_0d4d2bcd8319#Provenance> {
+  <urn:nanopub:np_0d4d2bcd8319#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_faecb524b1912d65> .
+  <urn:nanopub:evidence:ev_faecb524b1912d65> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "this approach has proved highly challenging for even moderate-sized proteins due to the computational intractability of molecular simulation, the context dependence of protein stability and the difficulty of producing sufficiently accurate models of protein physics." ;
+    ev:locator "{\"bbox\":[39.685,531.346,296.403,702.776],\"block_id\":\"p1_b005\",\"page\":1,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":266,\"start\":0}}" .
+}
+
+<urn:nanopub:np_0d4d2bcd8319#PublicationInfo> {
+  <urn:nanopub:np_0d4d2bcd8319> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_36a35177f1db#Head> {
+  <urn:nanopub:np_36a35177f1db> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_36a35177f1db#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_36a35177f1db#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_36a35177f1db#PublicationInfo> .
+}
+
+<urn:nanopub:np_36a35177f1db#Assertion> {
+  "Steady growth of experimental protein structures deposited in the Protein Data Bank (PDB)" <https://w3id.org/nanopub-evidence-kit/relation/improves> "Bioinformatics approach to protein-structure prediction" .
+}
+
+<urn:nanopub:np_36a35177f1db#Provenance> {
+  <urn:nanopub:np_36a35177f1db#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_d141587ee7195057> .
+  <urn:nanopub:evidence:ev_d141587ee7195057> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "This bioinformatics approach has benefited greatly from" ;
+    ev:locator "{\"bbox\":[39.685,531.346,296.403,702.776],\"block_id\":\"p1_b005\",\"page\":1,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":322,\"start\":267}}" .
+  <urn:nanopub:np_36a35177f1db#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_abe25fe36992d9c0> .
+  <urn:nanopub:evidence:ev_abe25fe36992d9c0> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "the steady growth of experimental protein structures deposited in the Protein Data Bank (PDB)5" ;
+    ev:locator "{\"bbox\":[306.142,531.346,562.83,616.776],\"block_id\":\"p1_b006\",\"page\":1,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":94,\"start\":0}}" .
+}
+
+<urn:nanopub:np_36a35177f1db#PublicationInfo> {
+  <urn:nanopub:np_36a35177f1db> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_3e7684bc7108#Head> {
+  <urn:nanopub:np_3e7684bc7108> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_3e7684bc7108#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_3e7684bc7108#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_3e7684bc7108#PublicationInfo> .
+}
+
+<urn:nanopub:np_3e7684bc7108#Assertion> {
+  "AlphaFold methods" <https://w3id.org/nanopub-evidence-kit/relation/has_property> "Scalability to very long proteins, including a 2,180-residue protein without structural homologues" .
+}
+
+<urn:nanopub:np_3e7684bc7108#Provenance> {
+  <urn:nanopub:np_3e7684bc7108#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_2ea30b0cda91091f> .
+  <urn:nanopub:evidence:ev_2ea30b0cda91091f> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "Our methods are scalable to very long proteins with accurate domains and domain-packing (see Fig. 1d for the prediction of a 2,180-residue protein with no structural homologues)." ;
+    ev:locator "{\"bbox\":[39.685,509.846,296.369,724.276],\"block_id\":\"p2_b004\",\"page\":2,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":778,\"start\":600}}" .
+  <urn:nanopub:np_3e7684bc7108#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_722b792c6fe8d5be> .
+  <urn:nanopub:evidence:ev_722b792c6fe8d5be> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "d, CASP target T1044 (PDB 6VR4)—a 2,180-residue single chain—was predicted with correct domain packing (the prediction was made after CASP using AlphaFold without intervention)." ;
+    ev:locator "{\"bbox\":[306.14,388.886,560.513,468.136],\"block_id\":\"p2_b067\",\"page\":2,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":226,\"start\":49}}" .
+}
+
+<urn:nanopub:np_3e7684bc7108#PublicationInfo> {
+  <urn:nanopub:np_3e7684bc7108> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_43a38ca6171d#Head> {
+  <urn:nanopub:np_43a38ca6171d> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_43a38ca6171d#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_43a38ca6171d#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_43a38ca6171d#PublicationInfo> .
+}
+
+<urn:nanopub:np_43a38ca6171d#Assertion> {
+  "Models denoted by unresolved reference 'such models'" <https://w3id.org/nanopub-evidence-kit/relation/uses> "Auto-encoder objectives for pre-training" .
+}
+
+<urn:nanopub:np_43a38ca6171d#Provenance> {
+  <urn:nanopub:np_43a38ca6171d#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_cf5005dfb04ef630> .
+  <urn:nanopub:evidence:ev_cf5005dfb04ef630> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "auto-encoder objectives have been used for pre-training such models" ;
+    ev:locator "{\"bbox\":[72.0,340.631,290.269,378.638],\"block_id\":\"p3_b029\",\"page\":3,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":67,\"start\":0}}" .
+}
+
+<urn:nanopub:np_43a38ca6171d#PublicationInfo> {
+  <urn:nanopub:np_43a38ca6171d> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_60bb3fbc2ff2#Head> {
+  <urn:nanopub:np_60bb3fbc2ff2> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_60bb3fbc2ff2#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_60bb3fbc2ff2#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_60bb3fbc2ff2#PublicationInfo> .
+}
+
+<urn:nanopub:np_60bb3fbc2ff2#Assertion> {
+  "Residual nets evaluated on ImageNet" <https://w3id.org/nanopub-evidence-kit/relation/has_property> "Lower complexity than VGG nets [41] despite being 8× deeper" .
+}
+
+<urn:nanopub:np_60bb3fbc2ff2#Provenance> {
+  <urn:nanopub:np_60bb3fbc2ff2#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_d47a2803e12882ee> .
+  <urn:nanopub:evidence:ev_d47a2803e12882ee> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "residual nets with a depth of up to 152 layers—8× deeper than VGG nets [41] but still having lower complexity" ;
+    ev:locator "{\"bbox\":[50.112,246.046,286.365,423.382],\"block_id\":\"p1_b004\",\"page\":1,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":160,\"start\":51}}" .
+}
+
+<urn:nanopub:np_60bb3fbc2ff2#PublicationInfo> {
+  <urn:nanopub:np_60bb3fbc2ff2> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_64fe1b879343#Head> {
+  <urn:nanopub:np_64fe1b879343> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_64fe1b879343#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_64fe1b879343#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_64fe1b879343#PublicationInfo> .
+}
+
+<urn:nanopub:np_64fe1b879343#Assertion> {
+  "Generalization to deep bidirectional architectures" <https://w3id.org/nanopub-evidence-kit/relation/enables> "The same pre-trained model successfully tackling a broad set of NLP tasks" .
+}
+
+<urn:nanopub:np_64fe1b879343#Provenance> {
+  <urn:nanopub:np_64fe1b879343#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_5464c89bf11369ca> .
+  <urn:nanopub:evidence:ev_5464c89bf11369ca> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "Our major contribution is further generalizing these ﬁndings to deep bidirectional architectures, allowing the same pre-trained model to successfully tackle a broad set of NLP tasks." ;
+    ev:locator "{\"bbox\":[307.276,619.201,525.545,752.052],\"block_id\":\"p9_b020\",\"page\":9,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":182,\"start\":0}}" .
+}
+
+<urn:nanopub:np_64fe1b879343#PublicationInfo> {
+  <urn:nanopub:np_64fe1b879343> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_7420d4dd5857#Head> {
+  <urn:nanopub:np_7420d4dd5857> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_7420d4dd5857#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_7420d4dd5857#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_7420d4dd5857#PublicationInfo> .
+}
+
+<urn:nanopub:np_7420d4dd5857#Assertion> {
+  "BERT" <https://w3id.org/nanopub-evidence-kit/relation/improves> "GLUE score by 7.7 percentage points absolute" .
+}
+
+<urn:nanopub:np_7420d4dd5857#Provenance> {
+  <urn:nanopub:np_7420d4dd5857#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_986179d290f39975> .
+  <urn:nanopub:evidence:ev_986179d290f39975> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement)" ;
+    ev:locator "{\"bbox\":[89.008,429.259,273.256,546.818],\"block_id\":\"p1_b006\",\"page\":1,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":214,\"start\":0}}" .
+}
+
+<urn:nanopub:np_7420d4dd5857#PublicationInfo> {
+  <urn:nanopub:np_7420d4dd5857> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_7f6614308edc#Head> {
+  <urn:nanopub:np_7f6614308edc> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_7f6614308edc#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_7f6614308edc#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_7f6614308edc#PublicationInfo> .
+}
+
+<urn:nanopub:np_7f6614308edc#Assertion> {
+  "BERT" <https://w3id.org/nanopub-evidence-kit/relation/uses> "Same architecture during pre-training and fine-tuning" .
+}
+
+<urn:nanopub:np_7f6614308edc#Provenance> {
+  <urn:nanopub:np_7f6614308edc#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_52d0ca25eae3f697> .
+  <urn:nanopub:evidence:ev_52d0ca25eae3f697> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "Figure 1: Overall pre-training and ﬁne-tuning procedures for BERT. Apart from output layers, the same architectures are used in both pre-training and ﬁne-tuning." ;
+    ev:locator "{\"bbox\":[72.0,259.056,525.547,316.84],\"block_id\":\"p3_b028\",\"page\":3,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":161,\"start\":0}}" .
+}
+
+<urn:nanopub:np_7f6614308edc#PublicationInfo> {
+  <urn:nanopub:np_7f6614308edc> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_8278d13b9262#Head> {
+  <urn:nanopub:np_8278d13b9262> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_8278d13b9262#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_8278d13b9262#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_8278d13b9262#PublicationInfo> .
+}
+
+<urn:nanopub:np_8278d13b9262#Assertion> {
+  "Deeper neural networks" <https://w3id.org/nanopub-evidence-kit/relation/has_property> "Greater training difficulty than shallower neural networks" .
+}
+
+<urn:nanopub:np_8278d13b9262#Provenance> {
+  <urn:nanopub:np_8278d13b9262#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_eb69a23b55efce86> .
+  <urn:nanopub:evidence:ev_eb69a23b55efce86> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "Deeper neural networks are more difﬁcult to train." ;
+    ev:locator "{\"bbox\":[50.112,246.046,286.365,423.382],\"block_id\":\"p1_b004\",\"page\":1,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":50,\"start\":0}}" .
+}
+
+<urn:nanopub:np_8278d13b9262#PublicationInfo> {
+  <urn:nanopub:np_8278d13b9262> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_a10229f96820#Head> {
+  <urn:nanopub:np_a10229f96820> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_a10229f96820#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_a10229f96820#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_a10229f96820#PublicationInfo> .
+}
+
+<urn:nanopub:np_a10229f96820#Assertion> {
+  "Rapid development of deep learning techniques for interpreting evolutionary correlations" <https://w3id.org/nanopub-evidence-kit/relation/improves> "Bioinformatics approach to protein-structure prediction" .
+}
+
+<urn:nanopub:np_a10229f96820#Provenance> {
+  <urn:nanopub:np_a10229f96820#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_d141587ee7195057> .
+  <urn:nanopub:evidence:ev_d141587ee7195057> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "This bioinformatics approach has benefited greatly from" ;
+    ev:locator "{\"bbox\":[39.685,531.346,296.403,702.776],\"block_id\":\"p1_b005\",\"page\":1,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":322,\"start\":267}}" .
+  <urn:nanopub:np_a10229f96820#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_e2af91e482cfc0eb> .
+  <urn:nanopub:evidence:ev_e2af91e482cfc0eb> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "the rapid development of deep learning techniques to interpret these correlations." ;
+    ev:locator "{\"bbox\":[306.142,531.346,562.83,616.776],\"block_id\":\"p1_b006\",\"page\":1,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":177,\"start\":95}}" .
+}
+
+<urn:nanopub:np_a10229f96820#PublicationInfo> {
+  <urn:nanopub:np_a10229f96820> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_a8bdef160edc#Head> {
+  <urn:nanopub:np_a8bdef160edc> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_a8bdef160edc#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_a8bdef160edc#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_a8bdef160edc#PublicationInfo> .
+}
+
+<urn:nanopub:np_a8bdef160edc#Assertion> {
+  "Extremely deep representations" <https://w3id.org/nanopub-evidence-kit/relation/improves> "COCO object detection performance by 28% relatively" .
+}
+
+<urn:nanopub:np_a8bdef160edc#Provenance> {
+  <urn:nanopub:np_a8bdef160edc#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_d39a0166479aee3b> .
+  <urn:nanopub:evidence:ev_d39a0166479aee3b> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset." ;
+    ev:locator "{\"bbox\":[50.112,425.801,286.365,519.449],\"block_id\":\"p1_b005\",\"page\":1,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":124,\"start\":0}}" .
+}
+
+<urn:nanopub:np_a8bdef160edc#PublicationInfo> {
+  <urn:nanopub:np_a8bdef160edc> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_b049d590fe66#Head> {
+  <urn:nanopub:np_b049d590fe66> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_b049d590fe66#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_b049d590fe66#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_b049d590fe66#PublicationInfo> .
+}
+
+<urn:nanopub:np_b049d590fe66#Assertion> {
+  "AlphaFold prediction for the example zinc-binding-site structure" <https://w3id.org/nanopub-evidence-kit/relation/measured_as> "r.m.s.d. = 0.59 Å relative to experiment" .
+}
+
+<urn:nanopub:np_b049d590fe66#Provenance> {
+  <urn:nanopub:np_b049d590fe66#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_d09b9d293b89bca5> .
+  <urn:nanopub:evidence:ev_d09b9d293b89bca5> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "AlphaFold Experiment r.m.s.d. = 0.59 Å within 8 Å of Zn" ;
+    ev:locator "{\"bbox\":[327.141,176.561,412.907,191.503],\"block_id\":\"p2_b037\",\"page\":2,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":55,\"start\":0}}" .
+  <urn:nanopub:np_b049d590fe66#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_fe55f63c1474969d> .
+  <urn:nanopub:evidence:ev_fe55f63c1474969d> prov:wasDerivedFrom <https://doi.org/10.1038/s41586-021-03819-2> ;
+    dct:description "An example of a well-predicted zinc-binding site" ;
+    ev:locator "{\"bbox\":[306.14,388.886,560.513,468.136],\"block_id\":\"p2_b067\",\"page\":2,\"paper_id\":\"src_5dd7a874d01b\",\"raw_offsets\":{\"end\":48,\"start\":0}}" .
+}
+
+<urn:nanopub:np_b049d590fe66#PublicationInfo> {
+  <urn:nanopub:np_b049d590fe66> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_c7562e4dbc76#Head> {
+  <urn:nanopub:np_c7562e4dbc76> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_c7562e4dbc76#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_c7562e4dbc76#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_c7562e4dbc76#PublicationInfo> .
+}
+
+<urn:nanopub:np_c7562e4dbc76#Assertion> {
+  "OpenAI GPT" <https://w3id.org/nanopub-evidence-kit/relation/achieves> "Previously state-of-the-art results on many sentence-level tasks from the GLUE benchmark" .
+}
+
+<urn:nanopub:np_c7562e4dbc76#Provenance> {
+  <urn:nanopub:np_c7562e4dbc76#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_f392312d0cb75abd> .
+  <urn:nanopub:evidence:ev_f392312d0cb75abd> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "The advantage of these approaches is that few parameters need to be learned from scratch. At least partly due to this advantage, OpenAI GPT (Radford et al., 2018) achieved previously state-of-the-art results on many sentencelevel tasks from the GLUE benchmark (Wang et al., 2018a)." ;
+    ev:locator "{\"bbox\":[307.276,605.651,525.545,765.602],\"block_id\":\"p2_b013\",\"page\":2,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":281,\"start\":0}}" .
+}
+
+<urn:nanopub:np_c7562e4dbc76#PublicationInfo> {
+  <urn:nanopub:np_c7562e4dbc76> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_d5d3ca29ac11#Head> {
+  <urn:nanopub:np_d5d3ca29ac11> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_d5d3ca29ac11#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_d5d3ca29ac11#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_d5d3ca29ac11#PublicationInfo> .
+}
+
+<urn:nanopub:np_d5d3ca29ac11#Assertion> {
+  "All BERT parameters during fine-tuning" <https://w3id.org/nanopub-evidence-kit/relation/uses> "Fine-tuning with labeled data from downstream tasks" .
+}
+
+<urn:nanopub:np_d5d3ca29ac11#Provenance> {
+  <urn:nanopub:np_d5d3ca29ac11#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_41c9ff12f7fb82b2> .
+  <urn:nanopub:evidence:ev_41c9ff12f7fb82b2> prov:wasDerivedFrom <urn:nanopub:source:src_988962c654a9> ;
+    dct:description "For ﬁnetuning, the BERT model is ﬁrst initialized with the pre-trained parameters, and all of the parameters are ﬁne-tuned using labeled data from the downstream tasks." ;
+    ev:locator "{\"bbox\":[72.0,564.654,290.269,738.153],\"block_id\":\"p3_b033\",\"page\":3,\"paper_id\":\"src_988962c654a9\",\"raw_offsets\":{\"end\":168,\"start\":0}}" .
+}
+
+<urn:nanopub:np_d5d3ca29ac11#PublicationInfo> {
+  <urn:nanopub:np_d5d3ca29ac11> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_e3bce626ba04#Head> {
+  <urn:nanopub:np_e3bce626ba04> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_e3bce626ba04#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_e3bce626ba04#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_e3bce626ba04#PublicationInfo> .
+}
+
+<urn:nanopub:np_e3bce626ba04#Assertion> {
+  "Ensemble of residual nets" <https://w3id.org/nanopub-evidence-kit/relation/achieves> "3.57% error on the ImageNet test set" .
+}
+
+<urn:nanopub:np_e3bce626ba04#Provenance> {
+  <urn:nanopub:np_e3bce626ba04#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_3933bd508c7398b4> .
+  <urn:nanopub:evidence:ev_3933bd508c7398b4> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "An ensemble of these residual nets achieves 3.57% error on the ImageNet test set." ;
+    ev:locator "{\"bbox\":[50.112,246.046,286.365,423.382],\"block_id\":\"p1_b004\",\"page\":1,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":242,\"start\":161}}" .
+}
+
+<urn:nanopub:np_e3bce626ba04#PublicationInfo> {
+  <urn:nanopub:np_e3bce626ba04> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_e6c59909b42c#Head> {
+  <urn:nanopub:np_e6c59909b42c> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_e6c59909b42c#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_e6c59909b42c#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_e6c59909b42c#PublicationInfo> .
+}
+
+<urn:nanopub:np_e6c59909b42c#Assertion> {
+  "Generally small responses of learned residual functions" <http://purl.org/spar/cito/supports> "Identity mappings provide reasonable preconditioning" .
+}
+
+<urn:nanopub:np_e6c59909b42c#Provenance> {
+  <urn:nanopub:np_e6c59909b42c#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_de45593f8e9a6d35> .
+  <urn:nanopub:evidence:ev_de45593f8e9a6d35> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "the learned residual functions in general have small responses, suggesting that identity mappings provide reasonable preconditioning." ;
+    ev:locator "{\"bbox\":[50.112,446.74,286.365,552.345],\"block_id\":\"p3_b006\",\"page\":3,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":133,\"start\":0}}" .
+}
+
+<urn:nanopub:np_e6c59909b42c#PublicationInfo> {
+  <urn:nanopub:np_e6c59909b42c> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}
+
+<urn:nanopub:np_f11e2c1b1b8b#Head> {
+  <urn:nanopub:np_f11e2c1b1b8b> a np:Nanopublication ;
+    np:hasAssertion <urn:nanopub:np_f11e2c1b1b8b#Assertion> ;
+    np:hasProvenance <urn:nanopub:np_f11e2c1b1b8b#Provenance> ;
+    np:hasPublicationInfo <urn:nanopub:np_f11e2c1b1b8b#PublicationInfo> .
+}
+
+<urn:nanopub:np_f11e2c1b1b8b#Assertion> {
+  "Multiple nonlinear layers" <https://w3id.org/nanopub-evidence-kit/relation/has_property> "Equivalent hypothesized asymptotic approximation of residual functions H(x)−x" .
+}
+
+<urn:nanopub:np_f11e2c1b1b8b#Provenance> {
+  <urn:nanopub:np_f11e2c1b1b8b#Assertion> prov:wasDerivedFrom <urn:nanopub:evidence:ev_c56c32f62e27754c> .
+  <urn:nanopub:evidence:ev_c56c32f62e27754c> prov:wasDerivedFrom <urn:nanopub:source:src_87a8d59b43b0> ;
+    dct:description "If one hypothesizes that multiple nonlinear layers can asymptotically approximate complicated functions2, then it is equivalent to hypothesize that they can asymptotically approximate the residual functions, i.e., H(x) −x (assuming that the input and output are of the same dimensions)." ;
+    ev:locator "{\"bbox\":[50.112,147.488,286.367,313.034],\"block_id\":\"p3_b004\",\"page\":3,\"paper_id\":\"src_87a8d59b43b0\",\"raw_offsets\":{\"end\":286,\"start\":0}}" .
+}
+
+<urn:nanopub:np_f11e2c1b1b8b#PublicationInfo> {
+  <urn:nanopub:np_f11e2c1b1b8b> dct:created "2026-12-06T02:13:29.098171Z"^^xsd:dateTime .
+}

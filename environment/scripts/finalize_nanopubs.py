@@ -232,6 +232,10 @@ def apply_quality(assertion):
     }
 
 
+def eligible_for_trig(assertion):
+    return not assertion.get("flags") and assertion.get("quality", {}).get("evidence_sufficient") is True
+
+
 def process_assertions(draft, documents, resolve_relation):
     default_paper = next(iter(documents)) if len(documents) == 1 else None
     assertions, records = [], []
@@ -267,6 +271,10 @@ def process_assertions(draft, documents, resolve_relation):
         if kind == "indirect" and not source.get("inference_chain"):
             flags.add("indirect_without_chain")
         fragments = source.get("evidence") if isinstance(source.get("evidence"), list) else []
+        if kind in {"direct", "indirect"} and not fragments:
+            flags.add("missing_evidence")
+        if kind == "conflicting" and len(fragments) < 2:
+            flags.add("conflict_missing_side")
         if kind == "multi_source" and len(fragments) < 2:
             flags.add("evidence_type_mismatch")
         bound_evidence, rows = [], []
@@ -335,7 +343,7 @@ def make_trig(assertions, documents, generated_at):
              "@prefix dct: <http://purl.org/dc/terms/> .",
              "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .",
              "@prefix ev: <urn:nanopub:evidence:> .", ""]
-    eligible = sorted((a for a in assertions if not a["flags"]), key=lambda a: a["assertion_id"])
+    eligible = sorted((a for a in assertions if eligible_for_trig(a)), key=lambda a: a["assertion_id"])
     for assertion in eligible:
         aid = assertion["assertion_id"]
         base = "urn:nanopub:" + aid
@@ -423,6 +431,22 @@ def nonempty(value):
     return value is not None and value != "" and value != [] and value != {}
 
 
+def field_note_excuses_empty(note):
+    if not isinstance(note, dict):
+        return False
+    reason = note.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        return False
+    if note.get("status") == "not_applicable":
+        return True
+    if note.get("status") != "not_reported":
+        return False
+    searched_scope = note.get("searched_scope")
+    return (isinstance(searched_scope, dict) and bool(searched_scope)
+            and any(isinstance(searched_scope.get(key), list) and bool(searched_scope.get(key))
+                    for key in ("pages", "block_ids", "candidate_ids")))
+
+
 RUNTIME_FIELDS = {"case_id", "status", "status_reason", "input", "document", "sources", "uncertainty",
                   "conflicts", "field_notes", "change_records", "metrics", "artifacts"}
 
@@ -493,6 +517,54 @@ def merge_sources(original, records):
     return result
 
 
+def validate_direct_field_bindings(result, documents):
+    original_sources = result.get("sources")
+    if original_sources is None:
+        sources = []
+    elif isinstance(original_sources, list):
+        sources = original_sources
+    elif isinstance(original_sources, dict):
+        sources = original_sources.get("evidence", [])
+        if not isinstance(sources, list):
+            raise ValueError("result.sources.evidence must be an array")
+    else:
+        raise ValueError("result.sources must be an array or object")
+    default_paper = next(iter(documents)) if len(documents) == 1 else None
+    bindings, errors = [], []
+    for source in sources:
+        if not isinstance(source, dict) or "field_path" not in source:
+            continue
+        field_path = copy.deepcopy(source.get("field_path"))
+        flags = []
+        valid_path = (isinstance(field_path, list) and bool(field_path)
+                      and all(isinstance(part, str) or type(part) is int for part in field_path))
+        if not valid_path:
+            flags.append("invalid_direct_field_path")
+        else:
+            target = result
+            resolved = True
+            for part in field_path:
+                if isinstance(part, str) and isinstance(target, dict) and part in target:
+                    target = target[part]
+                elif type(part) is int and isinstance(target, list) and -len(target) <= part < len(target):
+                    target = target[part]
+                else:
+                    resolved = False
+                    break
+            if not resolved:
+                flags.append("direct_field_path_missing")
+            elif not nonempty(target):
+                flags.append("direct_field_path_empty")
+        evidence, _, _ = bind_fragment(source, documents, default_paper)
+        flags.extend(evidence["flags"])
+        record = {"field_path": field_path, "evidence_id": evidence["evidence_id"],
+                  "flags": sorted(set(flags))}
+        bindings.append(record)
+        if record["flags"]:
+            errors.append(copy.deepcopy(record))
+    return bindings, errors
+
+
 def append_artifacts(result, paths):
     artifacts = result.get("artifacts")
     if artifacts is None:
@@ -511,7 +583,7 @@ def append_artifacts(result, paths):
 def markdown(nanopubs):
     lines = ["# Nanopublication assertions", "", "Case: `" + str(nanopubs["case_id"]) + "`", ""]
     for assertion in nanopubs["assertions"]:
-        status = "eligible" if not assertion["flags"] else "withheld"
+        status = "eligible" if eligible_for_trig(assertion) else "withheld"
         lines += ["## `" + assertion["assertion_id"] + "` (" + status + ")", "", assertion.get("statement") or "", "",
                   "- Confidence: **" + assertion["confidence"] + "** (hard evidence alignment only)",
                   "- Flags: " + (", ".join(assertion["flags"]) or "none"), "- Evidence:"]
@@ -555,12 +627,12 @@ def run(args):
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    eligible = [a["assertion_id"] for a in assertions if not a["flags"]]
-    withheld = [a["assertion_id"] for a in assertions if a["flags"]]
+    eligible = [a["assertion_id"] for a in assertions if eligible_for_trig(a)]
+    withheld = [a["assertion_id"] for a in assertions if not eligible_for_trig(a)]
     nanopubs = {"schema_version": "nanopub-evidence/v1", "case_id": case["case_id"],
                 "generated_at": generated_at, "assertion_id_version": ID_VERSION, "assertions": assertions,
                 "trig_export": {"eligible": eligible, "withheld": withheld,
-                                "policy": "Only unflagged assertions with unique recomputed IDs are exported; all withheld assertions remain in JSON."}}
+                                "policy": "Only unflagged, evidence-sufficient assertions with unique recomputed IDs are exported; all withheld assertions remain in JSON."}}
     paths = {name: output / name for name in ("nanopubs.json", "nanopubs.trig", "evidence_map.json", "sources.json",
              "assertions.md", "quality_report.json", "verification.json")}
     write_json(paths["nanopubs.json"], nanopubs)
@@ -592,6 +664,7 @@ def run(args):
     if "knowledgegraph" in names:
         updated["knowledgegraph"] = {"assertions": copy.deepcopy(assertions)}
     updated["sources"] = merge_sources(result.get("sources"), records)
+    direct_field_bindings, direct_binding_errors = validate_direct_field_bindings(result, documents)
     artifact_paths = [str(path) for path in paths.values()]
     append_artifacts(updated, artifact_paths)
     changes = updated.get("change_records")
@@ -609,26 +682,30 @@ def run(args):
         field_notes = updated.get("field_notes", {}) if isinstance(updated.get("field_notes"), dict) else {}
         for empty_path in empty_required_fields(contract_view, schema):
             root_field = empty_path.split("/", 2)[1] if "/" in empty_path else empty_path
-            if not field_notes.get(root_field):
-                contract_errors.append(empty_path + ": empty required field lacks an explanatory field_notes entry")
+            if not field_note_excuses_empty(field_notes.get(root_field)):
+                contract_errors.append(empty_path + ": empty required field lacks a valid explanatory field_notes entry")
     if not assertions:
         contract_errors.append("$/assertions: no Nanopublication assertions were supplied")
     preservation_errors = immutable_errors(result, updated)
-    valid = (not contract_errors and not preservation_errors and not flag_counts
-             and updated.get("status") != "refused")
-    if updated.get("status") != "refused":
+    terminal_status = result.get("status") in {"refused", "cannot_determine"}
+    valid = (not contract_errors and not preservation_errors and not direct_binding_errors
+             and not flag_counts and not terminal_status)
+    if not terminal_status:
         updated["status"] = "success" if valid else "partial"
-    updated["status_reason"] = ("Original contract fields are preserved and all assertions passed hard integrity checks."
-                                if valid else
-                                "Finalization requires review: " + json.dumps({
-                                    "contract_errors": contract_errors,
-                                    "direct_preservation_errors": preservation_errors,
-                                    "assertion_flag_counts": dict(sorted(flag_counts.items())),
-                                }, ensure_ascii=False))
+        updated["status_reason"] = ("Original contract fields are preserved and all assertions passed hard integrity checks."
+                                    if valid else
+                                    "Finalization requires review: " + json.dumps({
+                                        "contract_errors": contract_errors,
+                                        "direct_preservation_errors": preservation_errors,
+                                        "direct_binding_errors": direct_binding_errors,
+                                        "assertion_flag_counts": dict(sorted(flag_counts.items())),
+                                    }, ensure_ascii=False))
     write_json(Path(args.result), updated)
     verification = {"schema_version": "nanopub-verification/v1", "case_id": case["case_id"], "generated_at": generated_at,
                     "valid": valid, "status": updated.get("status"), "contract_errors": contract_errors,
-                    "direct_preservation_errors": preservation_errors, "assertion_flag_counts": dict(sorted(flag_counts.items())),
+                    "direct_preservation_errors": preservation_errors,
+                    "direct_field_bindings": direct_field_bindings, "direct_binding_errors": direct_binding_errors,
+                    "assertion_flag_counts": dict(sorted(flag_counts.items())),
                     "assertion_errors": [{"index": i, "assertion_id": a["assertion_id"], "flags": a["flags"]} for i, a in enumerate(assertions) if a["flags"]],
                     "duplicate_assertion_ids": sorted(a["assertion_id"] for a in assertions if "duplicate_assertion_id" in a["flags"])}
     write_json(paths["verification.json"], verification)
